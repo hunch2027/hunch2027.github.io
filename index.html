@@ -295,7 +295,7 @@ a.who{text-decoration:none}
 
 <script>
 {
-const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token';
+const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='633b4107adf7';
 const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -720,7 +720,14 @@ function boot(){
   S.token=localStorage.getItem(TK);S.locked={};S.mode=S.token?'new':'new';
   status('Shuffling the deck…');load(true);
   setInterval(()=>{if(!document.hidden)load()},20000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();checkUpdate()}});
+  setInterval(()=>{if(!document.hidden)checkUpdate()},180000);
+}
+// Pick up a new deploy without a manual refresh (skip while a call is open, so a half-made pick isn't lost).
+async function checkUpdate(){
+  if(BUILD==='__BUILD__'||document.querySelector('#qcard'))return;
+  try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/,BUILD='([0-9a-f]{8,})'/);
+    if(m&&m[1]!==BUILD)location.reload()}catch(e){}
 }
 boot();
 }

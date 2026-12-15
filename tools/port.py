@@ -115,18 +115,27 @@ function boot(){
   S.token=localStorage.getItem(TK);S.locked={};S.mode=S.token?'new':'new';
   status('Shuffling the deck…');load(true);
   setInterval(()=>{if(!document.hidden)load()},20000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();checkUpdate()}});
+  setInterval(()=>{if(!document.hidden)checkUpdate()},180000);
+}
+// Pick up a new deploy without a manual refresh (skip while a call is open, so a half-made pick isn't lost).
+async function checkUpdate(){
+  if(BUILD==='__BUILD__'||document.querySelector('#qcard'))return;
+  try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/,BUILD='([0-9a-f]{8,})'/);
+    if(m&&m[1]!==BUILD)location.reload()}catch(e){}
 }
 boot();
 ''', regex=True)
 
 # --- config at the top of the script
 sub("const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;",
-    f"const SB_URL='{sb_url}',SB_KEY='{sb_key}',TK='hunch.token';\n"
+    f"const SB_URL='{sb_url}',SB_KEY='{sb_key}',TK='hunch.token',BUILD='__BUILD__';\n"
     "const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;")
 
 for bad in ["claude.use", "S.db.doc", "S.db.collection", "contributor"]:
     if bad in h:
         raise SystemExit("leftover: " + bad)
+import hashlib
+h = h.replace("BUILD='__BUILD__'", "BUILD='" + hashlib.md5(h.encode()).hexdigest()[:12] + "'", 1)
 open(dst, "w", encoding="utf-8").write(h)
 print("ok", n_changes, "changes")
