@@ -105,7 +105,7 @@ async function load(force){
   if(S.loading&&!force)return;S.loading=true;
   try{const s=await rpc('hunch_state',{p_token:S.token||null,p_ver:force?null:S.ver});
     if(!s.same){if(S.token&&!s.me)signOutLocal();
-      S.ver=s.ver;S.uid=s.me||null;S.days=s.days||{};S.players=s.players||{};S.picks=s.picks||{};S.locked=s.locked||{};
+      S.ver=s.ver;S.skew=Date.now()-(s.now||Date.now());S.uid=s.me||null;S.days=s.days||{};S.players=s.players||{};S.picks=s.picks||{};S.locked=s.locked||{};
       S.ready={days:1,players:1,picks:1};S.db=true;status('');render()}
     S.fails=0}
   catch(e){S.fails=(S.fails||0)+1;if(!S.db||S.fails>2)status("Can't reach the game right now. Check your connection. It keeps retrying on its own.",true)}

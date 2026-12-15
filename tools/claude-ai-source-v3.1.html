@@ -164,6 +164,17 @@ details.how p{margin:6px 0 0}
   #qcard .ctx li{padding:2px 9px}
 }
 .src{margin:-4px 0 0;font-size:12.5px;line-height:1.35;opacity:.72}.src b{font-weight:700}
+.bgate{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.bgate .meta{width:100%}.bgate .go{max-width:420px}
+.bclock{width:124px;height:124px;border-radius:50%;background:var(--blue);color:var(--card);display:grid;place-content:center;box-shadow:0 0 0 8px var(--soft);animation:bpulse 1.6s ease-in-out infinite;margin:6px 0}
+.bclock b{font:900 46px/1 Unbounded,sans-serif}.bclock small{font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+@keyframes bpulse{50%{transform:scale(1.06)}}
+.btimer{display:flex;align-items:center;gap:12px;grid-column:1/-1}
+.btimer span{flex:1;height:12px;border-radius:99px;background:light-dark(#d6cfbc,#3a4377);overflow:hidden}
+.btimer i{display:block;height:100%;width:100%;background:var(--blue);border-radius:99px;transition:width .1s linear}
+.btimer b{font:900 28px/1 Unbounded,sans-serif;color:var(--blue);min-width:2.2ch;text-align:right}
+.btimer.hurry i{background:#ffd23f}.btimer.hurry b{color:#e0353d;animation:bpulse .5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.bclock,.btimer.hurry b{animation:none}}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 1.8s cubic-bezier(.25,.6,.4,1) forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
@@ -266,7 +277,7 @@ h2.sec{font:900 clamp(32px,6vw,52px)/1 Unbounded,sans-serif;letter-spacing:-.02e
       <div class="card rcard">
         <div class="rl"><span>1</span><div><b>The day</b><p>5 calls and a bonus drop at midnight ET. Everything locks at 1 PM. Locked means locked.</p></div></div>
         <div class="rl"><span>2</span><div><b>Picks</b><p>Each option shows its odds: the real chance it happens, taken from sportsbook lines with the bookmaker's cut removed (or a stated model when there's no line). Each card says where its odds came from. Pick a side, then slide how sure you are, starting 10 points above the odds.</p></div></div>
-        <div class="rl"><span>3</span><div><b>Numbers</b><p>One guess. Dead on is +100; the further off, the fewer points, down to −100. The bonus works the same, except it never goes below 0.</p></div></div>
+        <div class="rl"><span>3</span><div><b>Numbers</b><p>One guess. Dead on is +100; the further off, the fewer points, down to −100. The bonus works the same, except it never goes below 0, and you get 30 seconds once you hit Start. No looking it up.</p></div></div>
         <div class="rl"><span>4</span><div><b>Winning</b><p>Most points once it's all graded. Claude plays too and takes a flat 50 on the bonus.</p></div></div>
       </div>
       <div class="card rcard" id="example"></div>
@@ -311,6 +322,7 @@ function score(q,p,r){
   if(o){const a=asPick(q,p),truth=q.type==='yesno'?(r?0:1):r;return oddsPts(o[a.pick],a.conf,a.pick===truth)}
   if(q.type==='yesno'){const v=r?1:0;return Math.round(100*(1-2*(v-p.p)**2))}
   if(q.type==='choice'){const n=q.options.length,rest=(1-p.conf)/(n-1);let B=0;for(let i=0;i<n;i++){const pi=i===p.pick?p.conf:rest,oi=i===r?1:0;B+=(oi-pi)**2}return Math.round(100*(1-B))}
+  if(q.type==='number'&&!isFinite(p.val))return 0;
   if(q.type==='number')return Math.round(Math.max(q.id==='bonus'?0:-100,100*(1-Math.abs(p.val-r)/q.scale)));
   if(q.type==='range'){if(r>=p.lo&&r<=p.hi)return Math.round(Math.max(10,100*(1-(p.hi-p.lo)/(2*q.scale))));const miss=r<p.lo?p.lo-r:r-p.hi;return -Math.round(Math.min(100,100*miss/q.scale))}
   return null;
@@ -321,7 +333,7 @@ const confOf=(q,p)=>q.type==='yesno'?Math.max(p.p,1-p.p):q.type==='choice'?p.con
 /* format */
 const pct=x=>Math.round(x*100)+'%';
 function fmtVal(q,v){if(v==null)return '—';if(q.type==='yesno')return v?'Yes':'No';if(q.type==='choice')return q.options[v];const n=q.plain?String(v):Number(v).toLocaleString('en-US');return (q.prefix||'')+n+(q.suffix||'')}
-function fmtPick(q,p){if(!p)return '—';const o=oddsOf(q);if(q.type==='yesno'){const a=asPick(q,p);return (a.pick?'No':'Yes')+' ('+pct(a.conf)+(o?', odds '+pct(o[a.pick]):'')+')'}if(q.type==='choice')return q.options[p.pick]+' ('+pct(p.conf)+(o?', odds '+pct(o[p.pick]):'')+')';if(q.type==='number')return fmtVal(q,p.val);if(q.type==='range')return fmtVal(q,p.lo)+' to '+fmtVal(q,p.hi);return '—'}
+function fmtPick(q,p){if(!p)return '—';const o=oddsOf(q);if(q.type==='yesno'){const a=asPick(q,p);return (a.pick?'No':'Yes')+' ('+pct(a.conf)+(o?', odds '+pct(o[a.pick]):'')+')'}if(q.type==='choice')return q.options[p.pick]+' ('+pct(p.conf)+(o?', odds '+pct(o[p.pick]):'')+')';if(q.type==='number')return isFinite(p.val)?fmtVal(q,p.val):(p.late?'Too late':'Out of time');if(q.type==='range')return fmtVal(q,p.lo)+' to '+fmtVal(q,p.hi);return '—'}
 const pts=v=>v==null?'<span style="color:var(--mut)">…</span>':`<span class="${v>=0?'up':'dn'}">${v>0?'+':''}${v}</span>`;
 const sgn=v=>(v>0?'+':'')+v;
 
@@ -406,8 +418,11 @@ function inputHTML(k,q){const d=draftFor(k,q);
 function progHTML(k,cur){const d=S.days[k],m=picksOf(S.uid,k)||{},ids=[...d.questions.map(q=>q.id),'bonus'];return `<div class="prog" aria-hidden="true">${ids.map((id,i)=>`<i class="${m[id]?'d':i===cur?'c':''}"></i>`).join('')}</div>`}
 function questionView(k){
   const d=S.days[k],m=picksOf(S.uid,k)||{},list=[...d.questions,...(d.bonus?[bq(d)]:[])];
-  const i=list.findIndex(q=>!m[q.id]),q=list[i],isB=q.id==='bonus',dr=draftFor(k,q);
+  const i=list.findIndex(q=>!m[q.id]),q=list[i],isB=q.id==='bonus';
+  if(isB&&q.timed)return bonusGateHTML(k,q,i);
+  const dr=draftFor(k,q);
   return `<div class="stage qstage">${progHTML(k,i)}<div class="deck"><article class="card in" id="qcard" data-q="${q.id}">
+    ${isB&&q.started?`<div class="btimer" id="btimer" data-end="${q.started+(q.secs||30)*1000}" data-secs="${q.secs||30}" role="timer" aria-label="Time left"><span><i></i></span><b>${q.secs||30}</b></div>`:''}
     <div class="qa"><div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="chip">${esc(q.cat||'')}</span></div>
     <h2 class="qt">${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
     ${ctxHTML(q)}</div>
@@ -418,6 +433,23 @@ function questionView(k){
     <button class="go" id="lock">${isB?'Lock it. See the answer.':'Lock it in'}</button></div>
   </article></div></div>`;
 }
+function bonusGateHTML(k,q,i){const n=q.secs||30;
+  return `<div class="stage qstage">${progHTML(k,i)}<div class="deck"><article class="card in bgate" id="bgate">
+    <div class="meta"><span>Bonus</span><span class="chip">${esc(q.cat||'Trivia')}</span></div>
+    <div class="bclock" aria-hidden="true"><b>${n}</b><small>seconds</small></div>
+    <h2 class="qt">Bonus round. Beat the clock.</h2>
+    <p class="hint">One trivia number. The question shows when you hit Start, and you get <b>${n} seconds</b>. No Googling, no asking Siri, no texting your smart friend. 🤞</p>
+    <p class="hint">Closer scores more, and a wild miss just scores 0. When time's up, whatever you typed locks in.</p>
+    <button class="go" id="bstart">Start the clock</button></article></div></div>`}
+async function startBonus(){const k=todayDay();if(!k||closed(k))return toast("Too late, it's past the cutoff.");
+  const b=$('#bstart');if(b)b.disabled=true;
+  try{const r=await rpc('hunch_start_bonus',{p_token:S.token,p_date:k});if(r.error)throw r.error;
+    S.skew=Date.now()-r.now;S.timeUp=false;S.days[k]={...S.days[k],bonus:r.bonus};render();setTimeout(()=>$('#qcard input')?.focus(),60)}
+  catch(e){if(b)b.disabled=false;if(e==='signin'){signOutLocal();render();return toast('Please sign in again.')}toast(typeof e==='string'?e:"Couldn't start. Check your connection.")}}
+function btick(){const t=$('#btimer');if(!t)return;const tot=(+t.dataset.secs||30)*1000,left=Math.max(0,+t.dataset.end+(S.skew||0)-Date.now());
+  t.querySelector('b').textContent=Math.ceil(left/1000);t.querySelector('i').style.width=(left/tot*100)+'%';t.classList.toggle('hurry',left<=10000);
+  if(left<=0&&!S.timeUp&&!S.anim){S.timeUp=true;toast("Time! Locking what you had.");lock()}}
+setInterval(btick,100);
 const typeWord=q=>q.type==='number'?'Your number':q.type==='yesno'?'Yes or no':q.type==='range'?'Range':'Pick one';
 function introView(k){const d=S.days[k];
   return `<div class="stage"><div class="big">${esc(dayLabel(k))}</div><p class="lede">${d.questions.length} calls and a bonus. Everything locks at ${etTime(new Date(cutoffOf(d)).toISOString())}. Once you lock a call, there's no changing it.</p>
@@ -595,7 +627,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 function toStore(q,d){if(q.type==='yesno')return {p:d.pick===0?d.conf:Math.round((1-d.conf)*100)/100};return {pick:d.pick,conf:d.conf}}
 function buildPick(q,d){
   if(isPickQ(q)){if(d.pick==null)throw 'Pick a side first.';return toStore(q,d)}
-  if(q.type==='number'){const v=parseFloat(d.val);if(!isFinite(v))throw 'Type a number.';return {val:v}}
+  if(q.type==='number'){const v=parseFloat(d?.val);if(!isFinite(v)){if(q.id==='bonus'&&S.timeUp)return {timeout:true};throw 'Type a number.'}return {val:v}}
   const lo=parseFloat(d.lo),hi=parseFloat(d.hi);if(!isFinite(lo)||!isFinite(hi))throw 'Fill in both ends.';if(lo>hi)throw 'Low has to be below high.';return {lo,hi};
 }
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=['#ffd23f','#fdf9f0','#91a3ff','#4fd68a','#ff6b78'],w=document.createElement('div');w.className='confetti';
@@ -651,6 +683,7 @@ P.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const car
 P.addEventListener('click',e=>{
   const o=e.target.closest('.opt');if(o)return choose(o);
   if(e.target.id==='lock')return lock();
+  if(e.target.id==='bstart')return startBonus();
   if(e.target.id==='start'){S.started=true;render();return}
   if(e.target.id==='share')doShare();
 });

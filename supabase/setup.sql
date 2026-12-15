@@ -275,3 +275,5 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 revoke all on all functions in schema admin from public, anon, authenticated;
+
+-- After this file, run migrate-002-bonus-timer.sql (30-second timed bonus, Dec 15 2026).
