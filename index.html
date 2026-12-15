@@ -157,6 +157,7 @@ details.how p{margin:6px 0 0}
   #qcard .ctx{font-size:13px;padding:10px 12px}
   #qcard .ctx li{padding:2px 9px}
 }
+.src{margin:-4px 0 0;font-size:12.5px;line-height:1.35;opacity:.72}.src b{font-weight:700}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 1.8s cubic-bezier(.25,.6,.4,1) forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
@@ -261,7 +262,7 @@ a.who{text-decoration:none}
     <div class="rules">
       <div class="card rcard">
         <div class="rl"><span>1</span><div><b>The day</b><p>5 calls and a bonus drop at midnight ET. Everything locks at 1 PM. Locked means locked.</p></div></div>
-        <div class="rl"><span>2</span><div><b>Picks</b><p>Each option shows its odds. Pick a side, then slide how sure you are, starting 10 points above the odds.</p></div></div>
+        <div class="rl"><span>2</span><div><b>Picks</b><p>Each option shows its odds: the real chance it happens, taken from sportsbook lines with the bookmaker's cut removed (or a stated model when there's no line). Each card says where its odds came from. Pick a side, then slide how sure you are, starting 10 points above the odds.</p></div></div>
         <div class="rl"><span>3</span><div><b>Numbers</b><p>One guess. Dead on is +100; the further off, the fewer points, down to −100. The bonus works the same, except it never goes below 0.</p></div></div>
         <div class="rl"><span>4</span><div><b>Winning</b><p>Most points once it's all graded. Claude plays too and takes a flat 50 on the bonus.</p></div></div>
       </div>
@@ -387,7 +388,7 @@ function whyHTML(q,d){
   return `<p class="why" id="why">Odds say <b>${pct(p)}</b>. You say <b>${pct(d.conf)}</b>. ${line}</p>`;
 }
 function howHTML(q){
-  if(isPickQ(q))return oddsOf(q)?`<details class="how"><summary>How is this scored?</summary><p>Each option shows its odds. Hit a longshot and you win big; hit a favorite and you win a little. The slider is how sure you are: it starts 10 points above the odds, and the further you slide, the more you win if right and lose if wrong.</p></details>`:'';
+  if(isPickQ(q))return oddsOf(q)?`<details class="how"><summary>How is this scored?</summary><p>Each option shows its odds, the real chance it happens. Hit a longshot and you win big; hit a favorite and you win a little. The slider is how sure you are: it starts 10 points above the odds, and the further you slide, the more you win if right and lose if wrong.</p></details>`:'';
   if(q.type==='number')return `<details class="how"><summary>How is this scored?</summary><p>One guess. Dead on is +100. You drop points the further off you are: off by ${esc(fmtVal(q,q.scale))} is 0, and ${q.id==='bonus'?'the bonus never goes below 0, so a wild miss just scores 0':'worse than that goes negative, down to −100'}.</p></details>`;
   return '';
 }
@@ -395,7 +396,7 @@ function ctxHTML(q){const c=q.context;if(!c||(Array.isArray(c)&&!c.length))retur
   return `<div class="ctx"><b>${esc(q.ctxLabel||'Good to know')}</b>${Array.isArray(c)?`<ul>${c.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>${esc(c)}</p>`}</div>`}
 function inputHTML(k,q){const d=draftFor(k,q);
   if(isPickQ(q)){const o=oddsOf(q),opts=optsOf(q),mn=Math.round(minConf(q,d.pick??0)*100),v=d.conf==null?mn:Math.round(d.conf*100),off=d.pick==null;
-    return `<div class="opts" role="group" aria-label="Pick one">${opts.map((x,i)=>{const t=tagFor(o,i);return `<button type="button" class="opt" data-pick="${i}" aria-pressed="${d.pick===i}"><span>${esc(x)}${t?`<span class="tag">${t}</span>`:''}</span>${o?`<span class="oo">${pct(o[i])}</span><i style="width:${Math.round(o[i]*100)}%"></i>`:''}</button>`}).join('')}</div>
+    return `<div class="opts" role="group" aria-label="Pick one">${opts.map((x,i)=>{const t=tagFor(o,i);return `<button type="button" class="opt" data-pick="${i}" aria-pressed="${d.pick===i}"><span>${esc(x)}${t?`<span class="tag">${t}</span>`:''}</span>${o?`<span class="oo">${pct(o[i])}</span><i style="width:${Math.round(o[i]*100)}%"></i>`:''}</button>`}).join('')}</div>${o&&q.src?`<p class="src"><b>Where the odds come from:</b> ${esc(q.src)}</p>`:''}
     <div class="sl${off?' off':''}"><div class="row"><label for="in-c">How sure are you?</label><output>${off?'—':v+'%'}</output></div><input id="in-c" type="range" min="${mn}" max="99" value="${v}" data-f="conf"${off?' disabled':''}><div class="ends"><span>Just a lean</span><span>Lock it</span></div></div>`}
   const box=(f,label,v)=>`<label>${label}<span class="f">${q.prefix?`<span>${esc(q.prefix)}</span>`:''}<input type="number" inputmode="decimal" step="${q.step||1}" value="${esc(v)}" data-f="${f}" aria-label="${label}">${q.suffix?`<span>${esc(q.suffix)}</span>`:''}</span></label>`;
   if(q.type==='number')return `<div class="nums">${box('val','Your guess',d.val)}</div>`;
