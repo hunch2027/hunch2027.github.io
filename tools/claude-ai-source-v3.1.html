@@ -133,6 +133,25 @@ details.how p{margin:6px 0 0}
 @keyframes out{to{transform:translateX(-30px) rotate(-3deg);opacity:0}}
 .card.in{animation:in .35s ease-out both}
 @keyframes in{from{transform:translateY(24px) rotate(2deg);opacity:0}}
+.qa,.qb{display:contents}
+/* desktop: question on the left, picking on the right, so a whole call fits on one screen */
+@media(min-width:760px){
+  .qstage{max-width:1000px}
+  #qcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;padding:26px 30px;align-items:start}
+  #qcard .qa,#qcard .qb{display:flex;flex-direction:column;gap:12px}
+  #qcard .qa{position:sticky;top:0}
+  #qcard .qt{font-size:clamp(22px,2.4vw,28px)}
+  #qcard .opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+  #qcard .opt{min-height:52px;font-size:16px;padding:8px 14px 12px}
+  #qcard .sl output{font-size:28px}
+  #qcard input[type=range]{height:28px}
+  #qcard .stake div{padding:8px 12px}
+  #qcard .stake b{font-size:22px}
+  #qcard .why{margin:0}
+  #qcard .go{min-height:52px;font-size:17px}
+  #qcard .ctx{font-size:13px;padding:10px 12px}
+  #qcard .ctx li{padding:2px 9px}
+}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 1.8s cubic-bezier(.25,.6,.4,1) forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
@@ -376,15 +395,15 @@ function progHTML(k,cur){const d=S.days[k],m=picksOf(S.uid,k)||{},ids=[...d.ques
 function questionView(k){
   const d=S.days[k],m=picksOf(S.uid,k)||{},list=[...d.questions,...(d.bonus?[bq(d)]:[])];
   const i=list.findIndex(q=>!m[q.id]),q=list[i],isB=q.id==='bonus',dr=draftFor(k,q);
-  return `<div class="stage">${progHTML(k,i)}<div class="deck"><article class="card in" id="qcard" data-q="${q.id}">
-    <div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="chip">${esc(q.cat||'')}</span></div>
+  return `<div class="stage qstage">${progHTML(k,i)}<div class="deck"><article class="card in" id="qcard" data-q="${q.id}">
+    <div class="qa"><div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="chip">${esc(q.cat||'')}</span></div>
     <h2 class="qt">${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
-    ${ctxHTML(q)}
-    ${inputHTML(k,q)}
+    ${ctxHTML(q)}</div>
+    <div class="qb">${inputHTML(k,q)}
     <div class="stake" id="stake" aria-live="polite">${stakeHTML(q,dr)}</div>
     ${whyHTML(q,dr)}
     ${howHTML(q)}
-    <button class="go" id="lock">${isB?'Lock it. See the answer.':'Lock it in'}</button>
+    <button class="go" id="lock">${isB?'Lock it. See the answer.':'Lock it in'}</button></div>
   </article></div></div>`;
 }
 const typeWord=q=>q.type==='number'?'Your number':q.type==='yesno'?'Yes or no':q.type==='range'?'Range':'Pick one';
