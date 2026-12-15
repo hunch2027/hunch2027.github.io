@@ -101,7 +101,17 @@ main{max-width:1100px;margin:0 auto;padding:8px 16px 80px}
 .sl output{font:900 34px/1 Unbounded,sans-serif;color:var(--blue)}
 .sl label{font-weight:700;color:var(--mut);font-size:14px}
 .sl.off{opacity:.45}
-input[type=range]{width:100%;accent-color:var(--blue);height:36px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;--p:0%;--tr:light-dark(#d6cfbc,#3a4377)}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(to right,var(--blue) var(--p),var(--tr) var(--p));box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:var(--tr);box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
+input[type=range]::-moz-range-progress{height:14px;border-radius:99px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:var(--blue);border:5px solid var(--card);box-shadow:0 0 0 2px var(--blue),0 3px 8px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--blue);border:5px solid var(--card);box-shadow:0 0 0 2px var(--blue),0 3px 8px rgba(0,0,0,.35)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--blue),0 0 0 6px var(--sun,#ffd23f)}
+input[type=range]:disabled{cursor:default}
+input[type=range]:disabled::-webkit-slider-thumb{background:var(--mut);box-shadow:0 0 0 2px var(--mut)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
 .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
 .nums{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .nums label{display:grid;gap:4px;font-weight:700;font-size:14px;color:var(--mut)}
@@ -144,7 +154,8 @@ details.how p{margin:6px 0 0}
   #qcard .opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
   #qcard .opt{min-height:52px;font-size:16px;padding:8px 14px 12px}
   #qcard .sl output{font-size:28px}
-  #qcard input[type=range]{height:28px}
+  #qcard input[type=range]{height:36px}
+  #qcard input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-7px}
   #qcard .stake div{padding:8px 12px}
   #qcard .stake b{font-size:22px}
   #qcard .why{margin:0}
@@ -387,7 +398,7 @@ function ctxHTML(q){const c=q.context;if(!c||(Array.isArray(c)&&!c.length))retur
 function inputHTML(k,q){const d=draftFor(k,q);
   if(isPickQ(q)){const o=oddsOf(q),opts=optsOf(q),mn=Math.round(minConf(q,d.pick??0)*100),v=d.conf==null?mn:Math.round(d.conf*100),off=d.pick==null;
     return `<div class="opts" role="group" aria-label="Pick one">${opts.map((x,i)=>{const t=tagFor(o,i);return `<button type="button" class="opt" data-pick="${i}" aria-pressed="${d.pick===i}"><span>${esc(x)}${t?`<span class="tag">${t}</span>`:''}</span>${o?`<span class="oo">${pct(o[i])}</span><i style="width:${Math.round(o[i]*100)}%"></i>`:''}</button>`}).join('')}</div>${o&&q.src?`<p class="src"><b>Where the odds come from:</b> ${esc(q.src)}</p>`:''}
-    <div class="sl${off?' off':''}"><div class="row"><label for="in-c">How sure are you?</label><output>${off?'—':v+'%'}</output></div><input id="in-c" type="range" min="${mn}" max="99" value="${v}" data-f="conf"${off?' disabled':''}><div class="ends"><span>Just a lean</span><span>Lock it</span></div></div>`}
+    <div class="sl${off?' off':''}"><div class="row"><label for="in-c">How sure are you?</label><output>${off?'—':v+'%'}</output></div><input id="in-c" type="range" min="${mn}" max="99" value="${v}" data-f="conf" style="--p:${off?0:Math.round((v-mn)/Math.max(1,99-mn)*100)}%"${off?' disabled':''}><div class="ends"><span>Just a lean</span><span>Lock it</span></div></div>`}
   const box=(f,label,v)=>`<label>${label}<span class="f">${q.prefix?`<span>${esc(q.prefix)}</span>`:''}<input type="number" inputmode="decimal" step="${q.step||1}" value="${esc(v)}" data-f="${f}" aria-label="${label}">${q.suffix?`<span>${esc(q.suffix)}</span>`:''}</span></label>`;
   if(q.type==='number')return `<div class="nums">${box('val','Your guess',d.val)}</div>`;
   return `<div class="nums">${box('lo','Low',d.lo)}${box('hi','High',d.hi)}</div>`;
@@ -624,7 +635,7 @@ function choose(o){const card=o.closest('.card'),k=todayDay(),q=qOf(k,card.datas
   refreshCard(card,q,d)}
 const P=$('#v-play');
 P.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const card=e.target.closest('.card'),k=todayDay(),qid=card.dataset.q,d=S.drafts[k+'|'+qid],q=qOf(k,qid);
-  if(f==='conf'){d.conf=e.target.value/100;card.querySelector('.sl output').textContent=e.target.value+'%'}else d[f]=e.target.value;
+  if(f==='conf'){d.conf=e.target.value/100;card.querySelector('.sl output').textContent=e.target.value+'%';const t=e.target,lo=+t.min;t.style.setProperty('--p',Math.round((t.value-lo)/Math.max(1,99-lo)*100)+'%')}else d[f]=e.target.value;
   refreshCard(card,q,d)});
 P.addEventListener('click',e=>{
   const o=e.target.closest('.opt');if(o)return choose(o);
