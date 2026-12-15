@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hunch</title>
+<meta name="claude:search" content="Hunch is a daily prediction game for a group of friends. Each day brings five quick calls on sports, crypto and whatever is trending, plus a trivia bonus, played one card at a time with a 1 PM Eastern cutoff. Every pick shows its odds, so longshots pay more than favorites, and a confidence slider sets how much you win or lose. Cobalt and cream card-deck look with a leaderboard, results, streaks and badges, like Wordle crossed with a pick'em league.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1d3fd8,#0b1030);--bg2:light-dark(#2f55f0,#16205a);--card:light-dark(#fdf9f0,#161c3f);--ink:light-dark(#0f1430,#eef0fb);--mut:light-dark(#5f6482,#a3a9cc);--line:light-dark(#e7e1d2,#29305c);--blue:light-dark(#1d3fd8,#91a3ff);--hot:light-dark(#d62839,#ff6b78);--win:light-dark(#0b7a43,#4fd68a);--on:light-dark(#fdf9f0,#eef0fb);--soft:light-dark(#f3eee1,#1f2650);--acc:#ffd23f;--accink:#0f1430}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 520px at 85% -8%,var(--bg2),transparent 70%),radial-gradient(700px 500px at -10% 105%,var(--bg2),transparent 70%),var(--bg);background-attachment:fixed;color:var(--on);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{margin:0;line-height:1.05;font-family:Unbounded,"DM Sans",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 18px;font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.card :focus-visible{outline-color:var(--blue)}
+pre,.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-width:1100px;margin:0 auto;padding:16px}
+.mark{font:900 30px/1 Unbounded,sans-serif;letter-spacing:-.02em;color:var(--on);text-decoration:none;flex:none}
+.mark i{font-style:normal;color:var(--acc)}
+.nav{display:flex;gap:4px;overflow-x:auto;flex:1 1 300px;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;color:var(--on);text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px;display:flex;align-items:center;gap:6px;transition:background .2s}
+.nav a:hover{background:color-mix(in srgb,var(--on) 12%,transparent)}
+.nav a[aria-current=page]{background:var(--acc);color:var(--accink)}
+.nav a.lockd::after{content:"";width:9px;height:11px;border-radius:2px;background:currentColor;opacity:.5;-webkit-mask:linear-gradient(#000 0 0) bottom/100% 60% no-repeat,radial-gradient(circle at 50% 45%,transparent 2px,#000 2.5px 4.5px,transparent 5px) top/100% 70% no-repeat;mask:linear-gradient(#000 0 0) bottom/100% 60% no-repeat,radial-gradient(circle at 50% 45%,transparent 2px,#000 2.5px 4.5px,transparent 5px) top/100% 70% no-repeat}
+.clock{display:flex;flex-direction:column;line-height:1.1;text-align:right}
+.clock span{font-size:12px;font-weight:700;opacity:.8}
+.clock b{font:800 20px/1.1 Unbounded,sans-serif;font-variant-numeric:tabular-nums}
+.mbx{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:4px 12px 5px;background:#fff;color:#141110;border-radius:10px;text-decoration:none;font:800 18px/1 "Sofia Sans Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em;box-shadow:0 6px 16px -10px rgba(3,8,50,.7);transition:transform .15s}
+.mbx:hover{transform:translateY(-1px)}
+.mbx i{font-style:normal;color:#ff4a1c;margin-left:.25em}
+.clock.hot b{color:var(--acc)}
+.how3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.how3 div{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.35}
+.how3 b{display:block;font:800 13px Unbounded,sans-serif;color:var(--blue);margin-bottom:2px}
+@media(max-width:480px){.how3{grid-template-columns:minmax(0,1fr)}}
+.pulse{font-size:14px;font-weight:700;color:var(--mut)}
+.pulse i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--win);margin-right:6px;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.who{background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+</style>
+<header class="top">
+  <a class="mark" href="#play">HUNCH<i>.</i></a>
+  <nav class="nav" aria-label="Sections"><a href="#play">Play</a><a href="#board">Board</a><a href="#results">Results</a><a href="#badges">Badges</a><a href="#rules">Rules</a></nav>
+  <a class="mbx" href="https://claude.ai/artifact/UjWfJsM5rLS3fH8S4mCw8T" aria-label="Morning Brief">Morning <i>Brief</i></a>
+  <div class="clock"><span id="clockLabel">Today's calls lock in</span><b id="cd">--:--:--</b></div>
+  <div class="who" id="me">…</div>
+</header>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:8px 16px 80px}
+.view{display:none}.view.on{display:block}
+.note{background:var(--card);color:var(--ink);border-radius:20px;padding:18px 20px;margin:0 auto 16px;max-width:640px}
+.stage{max-width:640px;margin:0 auto;position:relative}
+.deck{position:relative;margin-top:14px}
+.deck::before,.deck::after{content:"";position:absolute;inset:0;border-radius:28px;background:var(--card);opacity:.4;transform:rotate(3deg) translate(10px,8px);z-index:0}
+.deck::after{opacity:.2;transform:rotate(-4deg) translate(-12px,14px)}
+.card{position:relative;z-index:1;background:var(--card);color:var(--ink);border-radius:28px;padding:clamp(20px,4vw,32px);box-shadow:0 22px 50px -20px rgba(3,8,50,.6);display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.prog{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.prog i{height:8px;border-radius:4px;background:color-mix(in srgb,var(--on) 20%,transparent);transition:background .3s}
+.prog i.d{background:var(--on)}.prog i.c{background:var(--acc)}
+.meta{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;color:var(--mut)}
+.chip{display:inline-block;background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px}
+.qt{font:800 clamp(24px,4.6vw,34px)/1.12 Unbounded,sans-serif;letter-spacing:-.01em}
+.hint{margin:0;color:var(--mut)}
+.big{font:900 clamp(44px,10vw,80px)/.95 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--on)}
+.lede{font-size:18px;font-weight:500;color:var(--on);margin:10px 0 0}
+.go{width:100%;min-height:60px;background:var(--ink);color:var(--card);font:800 19px Unbounded,sans-serif;border-radius:18px;transition:transform .12s}
+.go:active{transform:scale(.98)}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+</style>
+<main>
+  <div id="status"></div>
+  <section class="view" id="v-play"></section>
+
+<style>
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.opt{position:relative;overflow:hidden;background:var(--soft);border:2px solid transparent;min-height:62px;font-size:17px;text-align:left;padding:10px 16px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:background .15s,transform .12s}
+.opt:hover{border-color:var(--line)}
+.opt:active{transform:scale(.98)}
+.opt .oo{font:800 14px Unbounded,sans-serif;color:var(--mut);white-space:nowrap}
+.opt .tag{display:block;font-size:12px;font-weight:700;color:var(--mut)}
+.opt i{position:absolute;left:0;bottom:0;height:5px;background:var(--blue);opacity:.35;border-radius:0 3px 0 0}
+.opt[aria-pressed=true]{background:var(--blue);color:var(--card)}
+.opt[aria-pressed=true] .oo,.opt[aria-pressed=true] .tag{color:var(--card)}
+.opt[aria-pressed=true] i{background:var(--card)}
+.sl{display:grid;gap:6px}
+.sl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sl output{font:900 34px/1 Unbounded,sans-serif;color:var(--blue)}
+.sl label{font-weight:700;color:var(--mut);font-size:14px}
+.sl.off{opacity:.45}
+input[type=range]{width:100%;accent-color:var(--blue);height:36px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.nums{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.nums label{display:grid;gap:4px;font-weight:700;font-size:14px;color:var(--mut)}
+.nums .f{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:14px;padding:0 14px;border:2px solid transparent}
+.nums .f:focus-within{border-color:var(--blue)}
+.nums input{width:170px;border:0;background:transparent;font:800 24px Unbounded,sans-serif;padding:12px 0;color:var(--ink);outline:0}
+.nums .f span{font:800 20px Unbounded,sans-serif;color:var(--mut)}
+.stake{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px}
+.stake div{border-radius:16px;padding:10px 14px;background:var(--soft)}
+.stake small{display:block;font-weight:700;color:var(--mut);font-size:13px}
+.stake b{font:900 26px/1.1 Unbounded,sans-serif;display:inline-block}
+.stake b.pop{animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(1.18)}}
+.why{margin:-6px 0 0;font-size:14px;color:var(--mut)}
+.why b{color:var(--ink)}
+.up{color:var(--win)}.dn{color:var(--hot)}
+.ctx{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:14px}
+.ctx b{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.ctx ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.ctx li{background:var(--card);border-radius:999px;padding:3px 10px;font-weight:500}
+.ctx p{margin:0;font-weight:500}
+details.how{font-size:14px;color:var(--mut)}
+details.how summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:28px}
+details.how p{margin:6px 0 0}
+.stamp{position:absolute;inset:0;display:grid;place-items:center;z-index:5;pointer-events:none;background:color-mix(in srgb,var(--card) 55%,transparent)}
+.stamp b{font:900 clamp(36px,8vw,56px)/1 Unbounded,sans-serif;color:var(--blue);border:6px solid var(--blue);border-radius:16px;padding:8px 22px;transform:rotate(-10deg);animation:stamp .32s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:rotate(-10deg) scale(2.4);opacity:0}to{transform:rotate(-10deg) scale(1);opacity:1}}
+.card.out{animation:out .35s ease-in .35s both}
+@keyframes out{to{transform:translateX(-30px) rotate(-3deg);opacity:0}}
+.card.in{animation:in .35s ease-out both}
+@keyframes in{from{transform:translateY(24px) rotate(2deg);opacity:0}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 1.8s cubic-bezier(.25,.6,.4,1) forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
+</style>
+
+<style>
+.list{display:grid;gap:10px}
+.tix{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--soft);border-radius:16px;padding:12px 14px}
+.tix .n{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font:800 14px Unbounded,sans-serif}
+.tix .q{font-weight:700;line-height:1.3}
+.tix .p{color:var(--mut);font-size:14px}
+.tix .s{font:900 18px Unbounded,sans-serif;text-align:right}
+.split{display:grid;gap:4px;margin-top:6px}
+.split div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px}
+.split i{display:block;height:10px;border-radius:5px;background:var(--blue)}
+.take{font-size:14px;border-left:3px solid var(--blue);padding-left:10px;margin-top:6px}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));max-width:1000px;margin:0 auto}
+h2.sec{font:900 clamp(32px,6vw,52px)/1 Unbounded,sans-serif;letter-spacing:-.02em;margin:8px 0 18px;color:var(--on)}
+.signup{display:flex;flex-wrap:wrap;gap:10px}
+.signup input{flex:1 1 200px;font:700 18px "DM Sans",sans-serif;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--soft);color:var(--ink)}
+</style>
+
+  <section class="view" id="v-board"></section>
+<style>
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;max-width:760px;margin:0 auto 22px}
+.pod{background:var(--card);color:var(--ink);border-radius:20px 20px 8px 8px;padding:14px;text-align:center}
+.pod b{display:block;font:900 clamp(16px,3vw,22px)/1.1 Unbounded,sans-serif;overflow-wrap:anywhere}
+.pod .pl{font:900 clamp(30px,6vw,48px)/1 Unbounded,sans-serif;color:var(--blue)}
+.pod span{font-size:13px;color:var(--mut);font-weight:700}
+.p1{min-height:220px;box-shadow:inset 0 6px 0 var(--acc)}.p2{min-height:180px}.p3{min-height:150px}
+.pod{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.pod .av{width:46px;height:46px;border-radius:50%;background:var(--blue);color:var(--card);display:grid;place-items:center;font:800 15px Unbounded,sans-serif}
+.pod .av.bot{background:var(--ink);color:var(--card)}
+.p1 .av{width:58px;height:58px;font-size:18px;background:var(--acc);color:var(--accink)}
+.crown{display:block;width:34px;height:20px;background:var(--acc);clip-path:polygon(0 100%,0 20%,25% 60%,50% 0,75% 60%,100% 20%,100% 100%);margin-bottom:-2px}
+.pod .step{font:900 13px Unbounded,sans-serif;color:var(--mut);margin-top:4px}
+.mv{font-size:11px;font-weight:700;margin-left:4px}
+.youtag{font-size:11px;font-weight:700;background:var(--acc);color:var(--accink);border-radius:999px;padding:1px 7px}
+.form{display:inline-flex;gap:4px;align-items:center}
+.form i,.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px}
+.fw{background:var(--acc);box-shadow:inset 0 0 0 2px #c79b00}.fu{background:var(--win)}.fd{background:var(--hot)}.f0{background:var(--line)}
+.legend{color:var(--on);opacity:.8;font-size:13px;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.vs{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);color:var(--ink);border-radius:22px;padding:16px 22px;margin-top:22px}
+.vs>div:not(.vsm){text-align:center}.vs small{display:block;font-size:12px;font-weight:700;color:var(--mut)}
+.vs b{font:900 36px/1 Unbounded,sans-serif}
+.vsm{display:grid;gap:6px;text-align:center}.vsm span{font:800 13px Unbounded,sans-serif;color:var(--mut)}
+.vsm i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--blue) var(--h),var(--ink) var(--h))}
+.aw-h{font:900 clamp(24px,4vw,32px)/1 Unbounded,sans-serif;color:var(--on);margin:28px 0 14px}
+.aw{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.awc{background:var(--card);color:var(--ink);border-radius:20px;padding:16px;display:grid;gap:2px;box-shadow:inset 0 5px 0 var(--acc)}
+.awc span{font-size:12px;font-weight:700;color:var(--mut)}
+.awc b{font:900 22px/1.15 Unbounded,sans-serif;color:var(--blue);overflow-wrap:anywhere}
+.awc small{font-size:13px;color:var(--mut)}
+.awc.none{box-shadow:none;opacity:.7}.awc.none b{color:var(--mut);font-size:17px}
+.tvtop{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.tvc{background:var(--card);color:var(--ink);border-radius:20px;padding:16px;display:grid;gap:2px}
+.tvc span{font-size:12px;font-weight:700;color:var(--mut)}.tvc b{font:800 18px/1.2 Unbounded,sans-serif;overflow-wrap:anywhere}
+.tvn{font:900 34px/1 Unbounded,sans-serif;color:var(--blue)}.tvc small{font-size:13px;color:var(--mut)}
+.tv1{background:var(--acc);color:var(--accink)}.tv1 span,.tv1 small{color:var(--accink);opacity:.75}.tv1 .tvn{color:var(--accink)}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);color:var(--ink);border-radius:20px;overflow:hidden}
+.tbl th,.tbl td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tbl th{font-size:13px;color:var(--mut)}
+.tbl tr.you td{background:var(--soft)}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:18px}
+.stat{background:var(--card);color:var(--ink);border-radius:20px;padding:16px}
+.stat b{display:block;font:900 28px/1.1 Unbounded,sans-serif;color:var(--blue);overflow-wrap:anywhere}
+.stat span{color:var(--mut);font-size:14px}
+.badges{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.badge{background:var(--card);color:var(--ink);border-radius:20px;padding:16px;opacity:.5}
+.badge.got{opacity:1;box-shadow:inset 0 0 0 3px var(--blue)}
+.badge b{display:block;font:800 16px Unbounded,sans-serif;margin-bottom:4px}
+.badge span{font-size:14px;color:var(--mut)}
+.day{background:var(--card);color:var(--ink);border-radius:22px;padding:18px;margin-bottom:16px}
+.day table{width:100%;border-collapse:collapse;margin-top:10px}
+.day th,.day td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.day th{font-size:13px;color:var(--mut)}
+.rules{max-width:760px;margin:0 auto;display:grid;gap:16px}
+#v-rules h2.sec{max-width:760px;margin-inline:auto}
+.rcard{gap:0;padding:clamp(18px,3vw,26px)}
+.rl{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.rl:first-child{border-top:0;padding-top:0}.rl:last-child{padding-bottom:0}
+.rl span{width:30px;height:30px;border-radius:50%;background:var(--blue);color:var(--card);display:grid;place-items:center;font:800 13px Unbounded,sans-serif}
+.rl b{font:800 16px/1.2 Unbounded,sans-serif}
+.rl p{margin:4px 0 0;color:var(--mut);font-size:15px;line-height:1.45}
+.rcard h3{font:800 18px/1.2 Unbounded,sans-serif;margin:0 0 4px}
+.ex{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+.ex th,.ex td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.ex tr:last-child td{border-bottom:0}
+.ex th{font-size:12px;color:var(--mut);font-weight:700}
+.ex td:nth-child(n+2),.ex th:nth-child(n+2){text-align:right}
+.ex td b{font-family:Unbounded,sans-serif;font-size:15px}
+.ex .tg{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--mut);background:var(--soft);border-radius:999px;padding:1px 8px}
+.ex tbody tr:nth-child(2n+1):not(:first-child) td{border-top:2px solid var(--line)}
+</style>
+  <section class="view" id="v-results"></section>
+  <section class="view" id="v-badges"></section>
+  <section class="view" id="v-rules">
+    <h2 class="sec">Rules</h2>
+    <div class="rules">
+      <div class="card rcard">
+        <div class="rl"><span>1</span><div><b>The day</b><p>5 calls and a bonus drop at midnight ET. Everything locks at 1 PM. Locked means locked.</p></div></div>
+        <div class="rl"><span>2</span><div><b>Picks</b><p>Each option shows its odds. Pick a side, then slide how sure you are, starting 10 points above the odds.</p></div></div>
+        <div class="rl"><span>3</span><div><b>Numbers</b><p>One guess. Dead on is +100; the further off, the fewer points, down to −100. The bonus works the same.</p></div></div>
+        <div class="rl"><span>4</span><div><b>Winning</b><p>Most points once it's all graded. Claude plays too and takes a flat 50 on the bonus.</p></div></div>
+      </div>
+      <div class="card rcard" id="example"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:14px;font-weight:700;display:none;max-width:90vw;z-index:20"></div>
+
+<script>
+{
+const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={db:null,uid:null,days:{},players:{},picks:{},drafts:{},ready:{days:0,players:0,picks:0},started:false,anim:false,sig:'',party:false};
+
+/* time */
+function etParts(d=new Date()){const o={};for(const p of new Intl.DateTimeFormat('en-US',{timeZone:ET,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d))o[p.type]=p.value;return o}
+const todayKey=()=>{const p=etParts();return `${p.year}-${p.month}-${p.day}`};
+const untilMidnight=()=>{const p=etParts();return 86400-(+p.hour*3600+ +p.minute*60+ +p.second)};
+const two=n=>String(n).padStart(2,'0');
+const hms=s=>{s=Math.max(0,Math.floor(s));return `${two(Math.floor(s/3600))}:${two(Math.floor(s%3600/60))}:${two(s%60)}`};
+const etTime=iso=>new Date(iso).toLocaleTimeString('en-US',{timeZone:ET,hour:'numeric',minute:'2-digit'})+' ET';
+function dayLabel(k,opt={weekday:'short',month:'short',day:'numeric'}){const [y,m,d]=k.split('-').map(Number);return new Date(Date.UTC(y,m-1,d,12)).toLocaleDateString('en-US',{timeZone:'UTC',...opt})}
+const prevKey=k=>{const [y,m,d]=k.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d-1));return t.toISOString().slice(0,10)};
+const cutoffOf=d=>Date.parse(d.cutoff||d.questions.map(q=>q.locks).filter(Boolean).sort()[0]||0);
+const closed=k=>!!S.days[k]&&(k<todayKey()||Date.now()>=cutoffOf(S.days[k]));
+
+/* odds + scoring */
+// yes/no and choice are both "pick an option + confidence". Yes/no options are [Yes, No].
+const optsOf=q=>q.type==='yesno'?['Yes','No']:q.options;
+function oddsOf(q){if(q.type==='yesno'&&typeof q.odds==='number')return [q.odds,1-q.odds];if(q.type==='choice'&&Array.isArray(q.odds)&&q.odds.length===q.options.length)return q.odds;return null}
+const isPickQ=q=>q.type==='yesno'||q.type==='choice';
+// pick in UI terms: {pick, conf}. yes/no is stored as {p} (chance of yes) so old data still reads.
+function asPick(q,p){if(!p)return null;if(q.type==='yesno')return {pick:p.p>=.5?0:1,conf:Math.max(p.p,1-p.p)};return p}
+function minConf(q,pick){const o=oddsOf(q);if(o&&pick!=null)return Math.min(.99,Math.ceil((o[pick]+EDGE)*100-1e-9)/100);if(q.type==='yesno')return .6;return Math.max(.5,Math.ceil(100/q.options.length)/100)}
+// Beat-the-odds score: how much better your forecast was than the odds on "my pick hits".
+const oddsPts=(o,c,hit)=>hit?Math.round(K*((1-o)**2-(1-c)**2)):-Math.round(K*(c**2-o**2));
+function score(q,p,r){
+  if(!p||r==null)return null;
+  const o=oddsOf(q);
+  if(o){const a=asPick(q,p),truth=q.type==='yesno'?(r?0:1):r;return oddsPts(o[a.pick],a.conf,a.pick===truth)}
+  if(q.type==='yesno'){const v=r?1:0;return Math.round(100*(1-2*(v-p.p)**2))}
+  if(q.type==='choice'){const n=q.options.length,rest=(1-p.conf)/(n-1);let B=0;for(let i=0;i<n;i++){const pi=i===p.pick?p.conf:rest,oi=i===r?1:0;B+=(oi-pi)**2}return Math.round(100*(1-B))}
+  if(q.type==='number')return Math.round(Math.max(-100,100*(1-Math.abs(p.val-r)/q.scale)));
+  if(q.type==='range'){if(r>=p.lo&&r<=p.hi)return Math.round(Math.max(10,100*(1-(p.hi-p.lo)/(2*q.scale))));const miss=r<p.lo?p.lo-r:r-p.hi;return -Math.round(Math.min(100,100*miss/q.scale))}
+  return null;
+}
+function isHit(q,p,r){if(!p||r==null)return null;if(q.type==='yesno')return r?p.p>.5:p.p<.5;if(q.type==='choice')return p.pick===r;if(q.type==='range')return r>=p.lo&&r<=p.hi;return score(q,p,r)>=50}
+const confOf=(q,p)=>q.type==='yesno'?Math.max(p.p,1-p.p):q.type==='choice'?p.conf:null;
+
+/* format */
+const pct=x=>Math.round(x*100)+'%';
+function fmtVal(q,v){if(v==null)return '—';if(q.type==='yesno')return v?'Yes':'No';if(q.type==='choice')return q.options[v];const n=q.plain?String(v):Number(v).toLocaleString('en-US');return (q.prefix||'')+n+(q.suffix||'')}
+function fmtPick(q,p){if(!p)return '—';const o=oddsOf(q);if(q.type==='yesno'){const a=asPick(q,p);return (a.pick?'No':'Yes')+' ('+pct(a.conf)+(o?', odds '+pct(o[a.pick]):'')+')'}if(q.type==='choice')return q.options[p.pick]+' ('+pct(p.conf)+(o?', odds '+pct(o[p.pick]):'')+')';if(q.type==='number')return fmtVal(q,p.val);if(q.type==='range')return fmtVal(q,p.lo)+' to '+fmtVal(q,p.hi);return '—'}
+const pts=v=>v==null?'<span style="color:var(--mut)">…</span>':`<span class="${v>=0?'up':'dn'}">${v>0?'+':''}${v}</span>`;
+const sgn=v=>(v>0?'+':'')+v;
+
+/* players & stats */
+const nameOf=id=>id===CLAUDE?'Claude':(S.players[id]?.name||'Someone');
+const allIds=()=>[CLAUDE,...Object.keys(S.players)];
+const picksOf=(id,k)=>id===CLAUDE?(S.days[k]?.claude||null):(S.picks[id]?.[k]||null);
+const dayKeys=()=>Object.keys(S.days).filter(k=>k<=todayKey()).sort();
+const graded=k=>{const d=S.days[k];return !!d&&d.questions.every(q=>d.results?.[q.id]!=null)};
+const played=(id,k)=>{const p=picksOf(id,k);return !!p&&Object.keys(p).some(x=>/^q\d|^bonus$/.test(x))};
+const bq=d=>d.bonus?{...d.bonus,id:'bonus'}:null;
+const qOf=(k,id)=>id==='bonus'?bq(S.days[k]):S.days[k].questions.find(x=>x.id===id);
+function dayScore(id,k){const d=S.days[k],pk=picksOf(id,k);if(!d||!pk)return null;let t=0;for(const q of d.questions){const v=score(q,pk[q.id],d.results?.[q.id]);if(v!=null)t+=v}if(d.bonus){if(id===CLAUDE)t+=50;else if(pk.bonus)t+=score(d.bonus,pk.bonus,d.bonus.answer)??0}return t}
+function winners(k){if(!graded(k))return [];let best=-Infinity,w=[];for(const id of allIds()){if(!played(id,k))continue;const s=dayScore(id,k);if(s>best){best=s;w=[id]}else if(s===best)w.push(id)}return w}
+const BADGES=[['first','Opening call','Lock in your first call.'],['sniper','Sniper','Hit a call you were 90%+ sure about.'],['faceplant','Faceplant','Miss a call you were 90%+ sure about.'],['longshot','Longshot','Hit a pick the odds gave 20% or less.'],['bullseye','Bullseye','Land a number guess within 5% of the max miss.'],['clean','Clean sheet','Score above zero on every call in a day.'],['beatbot','Beat the bot','Outscore Claude on a day.'],['champ','Daily champ','Win a day.'],['big','Big day','Score 300+ in a single day.'],['heat','Heating up','Play 3 days in a row.'],['iron','Iron streak','Play 7 days in a row.'],['hot','Hot hand','Hit 5 calls in a row.'],['brain','Know-it-all','Score 90+ on a bonus.']];
+function stats(id){
+  const st={total:0,wins:0,days:0,best:null,streak:0,bestStreak:0,hitRun:0,bestHit:0,conf:0,confHit:0,calls:0,hits:0,badges:new Set()};
+  const keys=dayKeys();let run=0,prev=null;
+  for(const k of keys){
+    const d=S.days[k],pk=picksOf(id,k);
+    if(!played(id,k)){run=0;prev=k;continue}
+    st.days++;run=(prev&&run&&played(id,prev))?run+1:1;st.bestStreak=Math.max(st.bestStreak,run);prev=k;st.badges.add('first');
+    const ds=dayScore(id,k);st.total+=ds;let allPos=true;
+    for(const q of d.questions){const p=pk[q.id],r=d.results?.[q.id];if(!p){allPos=false;continue}if(r==null)continue;
+      const h=isHit(q,p,r),v=score(q,p,r),c=confOf(q,p);st.calls++;if(h)st.hits++;st.hitRun=h?st.hitRun+1:0;st.bestHit=Math.max(st.bestHit,st.hitRun);if(v<=0)allPos=false;
+      if(c!=null&&c>=.7){st.conf++;if(h)st.confHit++}if(c!=null&&c>=.9)st.badges.add(h?'sniper':'faceplant');
+      const o=oddsOf(q);if(o&&h){const a=asPick(q,p);if(o[a.pick]<=.2)st.badges.add('longshot')}
+      if((q.type==='number'&&Math.abs(p.val-r)<=q.scale*.05)||(q.type==='range'&&h&&p.hi-p.lo<=q.scale/4))st.badges.add('bullseye')}
+    if(d.bonus&&pk.bonus&&id!==CLAUDE&&score(d.bonus,pk.bonus,d.bonus.answer)>=90)st.badges.add('brain');
+    if(graded(k)){if(st.best==null||ds>st.best)st.best=ds;if(allPos)st.badges.add('clean');if(ds>=300)st.badges.add('big');if(winners(k).includes(id)){st.wins++;st.badges.add('champ')}if(id!==CLAUDE&&played(CLAUDE,k)&&ds>dayScore(CLAUDE,k))st.badges.add('beatbot')}
+  }
+  if(st.bestStreak>=3)st.badges.add('heat');if(st.bestStreak>=7)st.badges.add('iron');if(st.bestHit>=5)st.badges.add('hot');
+  const ks=keys.slice().reverse();let i=0,c=0;if(ks[0]===todayKey()&&!played(id,ks[0]))i=1;for(;i<ks.length;i++){if(played(id,ks[i]))c++;else break}st.streak=c;
+  return st;
+}
+
+/* gate */
+function todayDay(){const t=todayKey();return S.days[t]?t:null}
+function doneToday(){const k=todayDay();if(!k||!S.uid)return false;const d=S.days[k],m=picksOf(S.uid,k)||{};return d.questions.every(q=>m[q.id])&&(!d.bonus||m.bonus)}
+const unlocked=()=>{const k=todayDay();return !k||closed(k)||doneToday()};
+
+/* play view */
+function draftFor(k,q){const key=k+'|'+q.id;if(S.drafts[key])return S.drafts[key];let d;
+  if(isPickQ(q))d={pick:null,conf:null};else if(q.type==='number')d={val:''};else d={lo:'',hi:''};
+  return S.drafts[key]=d}
+function tagFor(o,i){if(!o)return '';return o[i]>=.5?'Favorite':o[i]<=.2?'Longshot':''}
+function stakeHTML(q,d){
+  if(isPickQ(q)){
+    if(d.pick==null)return `<div><small>If you're right</small><b>—</b></div><div><small>If you're wrong</small><b>—</b></div>`;
+    const o=oddsOf(q),c=d.conf,win=o?oddsPts(o[d.pick],c,true):score(q,toStore(q,d),q.type==='yesno'?(d.pick?0:1):d.pick),
+      lose=o?oddsPts(o[d.pick],c,false):score(q,toStore(q,d),q.type==='yesno'?(d.pick?1:0):(d.pick+1)%q.options.length);
+    return `<div><small>If you're right</small><b class="pop ${win>=0?'up':'dn'}">${sgn(win)}</b></div><div><small>If you're wrong</small><b class="pop ${lose>=0?'up':'dn'}">${sgn(lose)}</b></div>`;
+  }
+  if(q.type==='number'){const half=q.scale/2;return `<div><small>Dead on</small><b class="up">+100</b></div><div><small>Off by ${esc(fmtVal(q,half))}</small><b class="up">+50</b></div><div><small>Off by ${esc(fmtVal(q,q.scale))}</small><b>0</b></div>`}
+  const lo=parseFloat(d.lo),hi=parseFloat(d.hi),ok=isFinite(lo)&&isFinite(hi)&&hi>=lo;
+  return `<div><small>If it lands inside</small><b class="up">${ok?sgn(score(q,{lo,hi},lo)):'—'}</b></div><div><small>Miss by ${esc(fmtVal(q,Math.round(q.scale/2)))}</small><b class="dn">−50</b></div>`;
+}
+function whyHTML(q,d){
+  if(!isPickQ(q))return '';
+  const o=oddsOf(q);
+  if(d.pick==null)return `<p class="why" id="why">${o?'Pick a side. The % on each option is its odds.':'Pick a side to see what\'s at stake.'}</p>`;
+  if(!o)return `<p class="why" id="why">You're ${pct(d.conf)} sure. Slide right to win more and risk more.</p>`;
+  const p=o[d.pick],t=tagFor(o,d.pick);
+  const line=t==='Longshot'?'Longshot: hits are rare, so they pay big.':t==='Favorite'?'Favorite: likely, so it pays less and a miss stings.':p<.35?'Underdog: pays more than it risks.':'';
+  return `<p class="why" id="why">Odds say <b>${pct(p)}</b>. You say <b>${pct(d.conf)}</b>. ${line}</p>`;
+}
+function howHTML(q){
+  if(isPickQ(q))return oddsOf(q)?`<details class="how"><summary>How is this scored?</summary><p>Each option shows its odds. Hit a longshot and you win big; hit a favorite and you win a little. The slider is how sure you are: it starts 10 points above the odds, and the further you slide, the more you win if right and lose if wrong.</p></details>`:'';
+  if(q.type==='number')return `<details class="how"><summary>How is this scored?</summary><p>One guess. Dead on is +100. You drop points the further off you are: off by ${esc(fmtVal(q,q.scale))} is 0, and worse than that goes negative, down to −100.</p></details>`;
+  return '';
+}
+function ctxHTML(q){const c=q.context;if(!c||(Array.isArray(c)&&!c.length))return '';
+  return `<div class="ctx"><b>${esc(q.ctxLabel||'Good to know')}</b>${Array.isArray(c)?`<ul>${c.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>${esc(c)}</p>`}</div>`}
+function inputHTML(k,q){const d=draftFor(k,q);
+  if(isPickQ(q)){const o=oddsOf(q),opts=optsOf(q),mn=Math.round(minConf(q,d.pick??0)*100),v=d.conf==null?mn:Math.round(d.conf*100),off=d.pick==null;
+    return `<div class="opts" role="group" aria-label="Pick one">${opts.map((x,i)=>{const t=tagFor(o,i);return `<button type="button" class="opt" data-pick="${i}" aria-pressed="${d.pick===i}"><span>${esc(x)}${t?`<span class="tag">${t}</span>`:''}</span>${o?`<span class="oo">${pct(o[i])}</span><i style="width:${Math.round(o[i]*100)}%"></i>`:''}</button>`}).join('')}</div>
+    <div class="sl${off?' off':''}"><div class="row"><label for="in-c">How sure are you?</label><output>${off?'—':v+'%'}</output></div><input id="in-c" type="range" min="${mn}" max="99" value="${v}" data-f="conf"${off?' disabled':''}><div class="ends"><span>Just a lean</span><span>Lock it</span></div></div>`}
+  const box=(f,label,v)=>`<label>${label}<span class="f">${q.prefix?`<span>${esc(q.prefix)}</span>`:''}<input type="number" inputmode="decimal" step="${q.step||1}" value="${esc(v)}" data-f="${f}" aria-label="${label}">${q.suffix?`<span>${esc(q.suffix)}</span>`:''}</span></label>`;
+  if(q.type==='number')return `<div class="nums">${box('val','Your guess',d.val)}</div>`;
+  return `<div class="nums">${box('lo','Low',d.lo)}${box('hi','High',d.hi)}</div>`;
+}
+function progHTML(k,cur){const d=S.days[k],m=picksOf(S.uid,k)||{},ids=[...d.questions.map(q=>q.id),'bonus'];return `<div class="prog" aria-hidden="true">${ids.map((id,i)=>`<i class="${m[id]?'d':i===cur?'c':''}"></i>`).join('')}</div>`}
+function questionView(k){
+  const d=S.days[k],m=picksOf(S.uid,k)||{},list=[...d.questions,...(d.bonus?[bq(d)]:[])];
+  const i=list.findIndex(q=>!m[q.id]),q=list[i],isB=q.id==='bonus',dr=draftFor(k,q);
+  return `<div class="stage">${progHTML(k,i)}<div class="deck"><article class="card in" id="qcard" data-q="${q.id}">
+    <div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="chip">${esc(q.cat||'')}</span></div>
+    <h2 class="qt">${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
+    ${ctxHTML(q)}
+    ${inputHTML(k,q)}
+    <div class="stake" id="stake" aria-live="polite">${stakeHTML(q,dr)}</div>
+    ${whyHTML(q,dr)}
+    ${howHTML(q)}
+    <button class="go" id="lock">${isB?'Lock it. See the answer.':'Lock it in'}</button>
+  </article></div></div>`;
+}
+const typeWord=q=>q.type==='number'?'Your number':q.type==='yesno'?'Yes or no':q.type==='range'?'Range':'Pick one';
+function introView(k){const d=S.days[k];
+  return `<div class="stage"><div class="big">${esc(dayLabel(k))}</div><p class="lede">${d.questions.length} calls and a bonus. Everything locks at ${etTime(new Date(cutoffOf(d)).toISOString())}. Once you lock a call, there's no changing it.</p>
+  <div class="deck"><div class="card"><h2 class="qt">Today's lineup</h2><div class="list">${d.questions.map((q,i)=>`<div class="tix"><span class="n">${i+1}</span><span class="q">${esc(q.cat||'Mystery')}</span><span class="p">${typeWord(q)}</span></div>`).join('')}${d.bonus?`<div class="tix"><span class="n">★</span><span class="q">Bonus: ${esc(d.bonus.cat||'Trivia')}</span><span class="p">Your number</span></div>`:''}</div>
+  ${pulseHTML(k)}
+  <div class="how3"><div><b>1. Pick</b>Every option shows its odds. Longshots pay more.</div><div><b>2. Slide</b>How sure are you? More sure means bigger wins and bigger losses.</div><div><b>3. Lock</b>No take-backs. Results post tonight.</div></div>
+  <button class="go" id="start">Start today's Hunch</button></div></div></div>`;
+}
+function pulseHTML(k){const n=Object.keys(S.players).filter(id=>id!==S.uid&&played(id,k)).length;return n?`<p class="pulse"><i></i>${n} ${n===1?'friend has':'friends have'} locked in today.</p>`:''}
+function riskHTML(k){const d=S.days[k],m=picksOf(S.uid,k)||{};let up=0,dn=0,n=0;for(const q of d.questions){const o=oddsOf(q),p=m[q.id];if(!o||!p)continue;const a=asPick(q,p);up+=oddsPts(o[a.pick],a.conf,true);dn+=oddsPts(o[a.pick],a.conf,false);n++}
+  return n?`<div class="stake"><div><small>If all ${n} picks hit</small><b class="up">${sgn(up)}</b></div><div><small>If they all miss</small><b class="${dn>=0?'up':'dn'}">${sgn(dn)}</b></div></div>`:''}
+function splitHTML(k,q){
+  const ps=Object.keys(S.players).map(id=>picksOf(id,k)?.[q.id]).filter(Boolean);if(!ps.length)return '';
+  if(q.type==='choice'){const c=q.options.map((_,i)=>ps.filter(p=>p.pick===i).length);return `<div class="split">${q.options.map((o,i)=>`<div><span>${esc(o)}</span><span><i style="width:${c[i]/ps.length*100}%"></i></span><span>${c[i]}</span></div>`).join('')}</div>`}
+  if(q.type==='yesno'){const y=ps.filter(p=>p.p>=.5).length;return `<div class="p">Group: ${y} said yes, ${ps.length-y} said no</div>`}
+  const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor((a.length-1)/2)]};
+  if(q.type==='number')return `<div class="p">Group middle guess: ${esc(fmtVal(q,med(ps.map(p=>p.val))))}</div>`;
+  return `<div class="p">Group middle range: ${esc(fmtVal(q,med(ps.map(p=>p.lo))))} to ${esc(fmtVal(q,med(ps.map(p=>p.hi))))}</div>`;
+}
+function tixHTML(k,q,n,showField){
+  const d=S.days[k],m=picksOf(S.uid,k)||{},isB=q.id==='bonus',r=isB?(m.bonus?q.answer:null):d.results?.[q.id],my=m[q.id],c=d.claude?.[q.id];
+  return `<div class="tix"><span class="n">${n}</span><div><div class="q">${esc(q.q)}</div><div class="p">You: ${esc(fmtPick(q,my))}${r!=null?' · Answer: <b>'+esc(fmtVal(q,r))+'</b>':''}</div>
+    ${showField&&!isB?`${c?`<div class="take"><b>Claude:</b> ${esc(fmtPick(q,c))}${c.why?'. '+esc(c.why):''}</div>`:''}${splitHTML(k,q)}`:''}
+    ${r!=null&&(isB?q.explain:d.notes?.[q.id])?`<div class="p">${esc(isB?q.explain:d.notes[q.id])}</div>`:''}</div>
+    <span class="s">${my?pts(score(q,my,r)):'—'}</span></div>`;
+}
+function yesterdayHTML(k){
+  const y=prevKey(k),d=S.days[y];
+  if(!d)return `<div class="card"><h2 class="qt">Yesterday</h2><p class="hint">Nothing yet. This is day one, so tomorrow you'll see how today went right here.</p></div>`;
+  const w=winners(y);
+  return `<div class="card"><h2 class="qt">Yesterday</h2><p class="hint">${w.length?`<b>${esc(w.map(nameOf).join(' & '))}</b> won with ${dayScore(w[0],y)}.`:'Still grading a few.'} You scored ${dayScore(S.uid,y)??'nothing (you sat it out)'}. Claude scored ${dayScore(CLAUDE,y)??'—'}.</p>
+  <div class="list">${d.questions.map((q,i)=>tixHTML(y,q,i+1,true)).join('')}</div></div>`;
+}
+function doneView(k){
+  const d=S.days[k],m=picksOf(S.uid,k)||{},bonus=bq(d),bs=bonus&&m.bonus?score(bonus,m.bonus,bonus.answer):null;
+  return `<div class="stage"><div class="big">Hunch is in.</div><p class="lede">${closed(k)?'Calls are locked. Here is how everyone played.':`Your calls are locked. Everyone's picks and Claude's show up at ${etTime(new Date(cutoffOf(d)).toISOString())}.`}</p>
+  <div class="deck"><div class="card">
+    ${bonus&&m.bonus?`<div class="stake"><div><small>Bonus answer</small><b>${esc(fmtVal(bonus,bonus.answer))}</b></div><div><small>You guessed</small><b>${esc(fmtPick(bonus,m.bonus))}</b></div><div><small>You scored</small><b class="${bs>=0?'up':'dn'}">${sgn(bs)}</b></div></div><p class="hint">${esc(bonus.explain||'')}</p>`:''}
+    ${closed(k)?'':riskHTML(k)}
+    <div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,closed(k))).join('')}</div>
+    <div class="stake"><button class="ghost" id="share">Copy my grid</button><button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>
+  </div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
+}
+function missedView(k){const d=S.days[k];
+  return `<div class="stage"><div class="big">${esc(dayLabel(k))}</div><p class="lede">${played(S.uid,k)?'Calls are locked.':"You missed today's cutoff. Here's how everyone else played."} New calls drop at midnight.</p>
+  <div class="deck"><div class="card"><div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,true)).join('')}</div></div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
+}
+function signupView(){return `<div class="stage"><div class="big">Pick a name.</div><p class="lede">It's how you'll show up on the board, and it sticks, so pick a good one.</p><div class="deck"><div class="card"><form class="signup" id="signup"><input id="uname" maxlength="16" autocomplete="off" placeholder="BigCallBen" aria-label="Username"><button class="go" style="flex:0 0 auto;width:auto;padding:0 24px">I'm in</button></form><p class="hint">3 to 16 letters, numbers or underscores.</p></div></div></div>`}
+function renderPlay(){
+  const el=$('#v-play');if(!S.db){setHTML(el,'');return}
+  const H=h=>setHTML(el,h);
+  const me=S.uid&&S.players[S.uid];
+  if(S.uid&&!me&&S.ready.players){H(signupView());return}
+  const k=todayDay();
+  if(!k){const ks=dayKeys(),last=ks[ks.length-1];H(last&&me?missedView(last).replace(/<div class="big">[^<]*<\/div>/,'<div class="big">Next Hunch at midnight.</div>'):`<div class="stage"><div class="big">Next Hunch at midnight.</div></div>`);return}
+  if(!me){H('');return}
+  const m=picksOf(S.uid,k)||{},any=Object.keys(m).length>0;
+  if(closed(k))H(doneToday()?doneView(k):missedView(k));
+  else if(doneToday())H(doneView(k));
+  else if(S.started||any){const d=S.days[k],cur=[...d.questions,...(d.bonus?[bq(d)]:[])].find(q=>!m[q.id]),open=$('#qcard');if(open&&!open.classList.contains('out')&&open.dataset.q===cur?.id)return;H(questionView(k))}
+  else H(introView(k));
+}
+
+/* board / results / badges */
+function gateHTML(t){return `<h2 class="sec">${t}</h2><div class="note"><b>Play first.</b> Finish today's Hunch to unlock this, or wait for the ${S.days[todayDay()]?etTime(new Date(cutoffOf(S.days[todayDay()])).toISOString()):'1 PM'} cutoff.<div style="margin-top:12px"><button class="go" onclick="location.hash='#play'">Go play</button></div></div>`}
+function callsOf(id){const out=[];for(const k of dayKeys()){const d=S.days[k],pk=picksOf(id,k);if(!pk)continue;
+  for(const q of d.questions){const p=pk[q.id],r=d.results?.[q.id];if(!p||r==null)continue;const o=oddsOf(q),a=isPickQ(q)?asPick(q,p):null;
+    out.push({k,q,p,r,v:score(q,p,r),hit:isHit(q,p,r),c:confOf(q,p),odds:o&&a?o[a.pick]:null})}
+  if(id!==CLAUDE&&d.bonus&&pk.bonus)out.push({k,q:bq(d),p:pk.bonus,r:d.bonus.answer,v:score(d.bonus,pk.bonus,d.bonus.answer),bonus:true})}
+  return out}
+function totalsBefore(k){const t={};for(const id of allIds())t[id]=dayKeys().filter(x=>x<k).reduce((a,x)=>a+(played(id,x)?dayScore(id,x):0),0);return t}
+function awardsHTML(rows){
+  const humans=rows.filter(r=>r.id!==CLAUDE),C=Object.fromEntries(rows.map(r=>[r.id,callsOf(r.id)]));
+  const best=(list,f,min=1)=>{let b=null;for(const r of list){const v=f(r);if(v==null||!isFinite(v))continue;if(!b||v>b.v)b={id:r.id,v}}return b&&b.v>=min?b:null};
+  const pc=id=>C[id].filter(x=>!x.bonus&&x.c!=null);
+  const bold=best(humans,r=>{const l=pc(r.id);return l.length>=3?l.reduce((a,x)=>a+x.c,0)/l.length:null},0);
+  const bigHit=(()=>{let b=null;for(const r of rows)for(const x of C[r.id])if(!x.bonus&&(!b||x.v>b.x.v))b={id:r.id,x};return b})();
+  const face=(()=>{let b=null;for(const r of rows)for(const x of C[r.id])if(!x.bonus&&(!b||x.v<b.x.v))b={id:r.id,x};return b&&b.x.v<0?b:null})();
+  const sharp=best(rows,r=>{const l=pc(r.id).filter(x=>x.c>=.7);return l.length>=3?l.filter(x=>x.hit).length/l.length:null},0);
+  const long=best(humans,r=>C[r.id].filter(x=>x.hit&&x.odds!=null&&x.odds<=.25).length,1);
+  const calc=best(rows,r=>{const l=C[r.id].filter(x=>!x.bonus&&x.q.type==='number');return l.length>=2?l.reduce((a,x)=>a+x.v,0)/l.length:null},0);
+  const brain=best(humans,r=>{const l=C[r.id].filter(x=>x.bonus);return l.length?l.reduce((a,x)=>a+x.v,0)/l.length:null},0);
+  const slayer=best(humans,r=>dayKeys().filter(k=>graded(k)&&played(r.id,k)&&played(CLAUDE,k)&&dayScore(r.id,k)>dayScore(CLAUDE,k)).length,1);
+  const gd=dayKeys().filter(k=>graded(k)&&played(CLAUDE,k)&&humans.some(r=>played(r.id,k)));
+  const hw=gd.filter(k=>Math.max(...humans.filter(r=>played(r.id,k)).map(r=>dayScore(r.id,k)))>dayScore(CLAUDE,k)).length;
+  const A=[
+    ['Boldest caller',bold&&nameOf(bold.id),bold?`Averages ${pct(bold.v)} sure on picks`:'Needs 3 graded picks'],
+    ['Biggest hit',bigHit&&nameOf(bigHit.id),bigHit?`${sgn(bigHit.x.v)} on "${bigHit.x.q.cat||'a call'}", ${esc(dayLabel(bigHit.x.k,{month:'short',day:'numeric'}))}`:'No graded calls yet'],
+    ['Sharpshooter',sharp&&nameOf(sharp.id),sharp?`Right ${pct(sharp.v)} of the time when 70%+ sure`:'Needs 3 confident calls'],
+    ['Longshot hunter',long&&nameOf(long.id),long?`${long.v} hit${long.v===1?'':'s'} at 25% odds or less`:'Nobody has hit one yet'],
+    ['Human calculator',calc&&nameOf(calc.id),calc?`Averages ${sgn(Math.round(calc.v))} on number calls`:'Needs 2 number calls'],
+    ['Bonus brain',brain&&nameOf(brain.id),brain?`Averages ${sgn(Math.round(brain.v))} on trivia`:'No bonuses yet'],
+    ['Bot slayer',slayer&&nameOf(slayer.id),slayer?`Beat Claude on ${slayer.v} day${slayer.v===1?'':'s'}`:'Claude is undefeated'],
+    ['Faceplant',face&&nameOf(face.id),face?`${sgn(face.x.v)} on "${face.x.q.cat||'a call'}". It happens.`:'No disasters yet']];
+  return `<div class="vs"><div><small>Humans</small><b>${hw}</b></div><div class="vsm"><span>vs</span><i style="--h:${gd.length?hw/gd.length*100:50}%"></i><small>${gd.length?`Best human beat Claude on ${hw} of ${gd.length} graded days`:'First graded day settles it'}</small></div><div><small>Claude</small><b>${gd.length-hw}</b></div></div>
+  <h3 class="aw-h">Awards</h3><div class="aw">${A.map(([t,w,d])=>`<div class="awc${w?'':' none'}"><span>${t}</span><b>${w?esc(w):'Up for grabs'}</b><small>${d}</small></div>`).join('')}</div>`;
+}
+function triv(id){const l=callsOf(id).filter(x=>x.bonus);if(!l.length)return null;const v=l.map(x=>x.v),off=l.map(x=>x.r?Math.abs(x.p.val-x.r)/Math.abs(x.r):0);
+  let run=0,br=0;for(const x of l){run=x.v>=50?run+1:0;br=Math.max(br,run)}
+  return {n:l.length,tot:v.reduce((a,b)=>a+b,0),avg:v.reduce((a,b)=>a+b,0)/l.length,best:Math.max(...v),bulls:v.filter(x=>x>=90).length,off:off.reduce((a,b)=>a+b,0)/l.length,run:br}}
+function triviaHTML(rows){const T=rows.filter(r=>r.id!==CLAUDE).map(r=>({id:r.id,t:triv(r.id)})).filter(x=>x.t).sort((a,b)=>b.t.tot-a.t.tot);
+  return `<h3 class="aw-h">Trivia corner</h3>${T.length?`<div class="tvtop">${T.slice(0,3).map((x,i)=>`<div class="tvc${i?'':' tv1'}"><span>#${i+1} trivia</span><b>${esc(nameOf(x.id))}</b><div class="tvn">${sgn(x.t.tot)}</div><small>${x.t.bulls} bullseye${x.t.bulls===1?'':'s'} · avg ${Math.round(x.t.off*100)}% off</small></div>`).join('')}</div>
+  <div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th>#</th><th>Player</th><th>Bonus pts</th><th>Played</th><th>Avg</th><th>Best</th><th>Bullseyes</th><th>Avg miss</th><th>Best run</th></tr></thead><tbody>
+  ${T.map((x,i)=>`<tr class="${x.id===S.uid?'you':''}"><td><b>${i+1}</b></td><td><b>${esc(nameOf(x.id))}</b></td><td><b>${x.t.tot}</b></td><td>${x.t.n}</td><td>${Math.round(x.t.avg)}</td><td>${x.t.best}</td><td>${x.t.bulls}</td><td>${Math.round(x.t.off*100)}%</td><td>${x.t.run}</td></tr>`).join('')}
+  </tbody></table></div><p class="hint legend">Bullseye = 90+ on a bonus. Avg miss = how far off your guesses are, on average. Best run = bonuses in a row scoring 50+. Claude sits trivia out.</p>`:'<div class="note" style="max-width:none">No bonuses played yet. Trivia stats show up after your first bonus.</div>'}`}
+function formHTML(id){const ks=dayKeys().filter(graded).slice(-5);return `<span class="form">${ks.map(k=>{if(!played(id,k))return '<i class="f0" title="Sat out"></i>';const w=winners(k).includes(id),v=dayScore(id,k);return `<i class="${w?'fw':v>0?'fu':'fd'}" title="${esc(dayLabel(k))}: ${v}"></i>`}).join('')||'<small>—</small>'}</span>`}
+function renderBoard(){
+  if(!unlocked()){setHTML($('#v-board'),gateHTML('Leaderboard'));return}
+  const rows=allIds().map(id=>({id,...stats(id)})).sort((a,b)=>b.total-a.total||b.wins-a.wins);
+  const top=rows.slice(0,3),order=[top[1],top[0],top[2]],cls=['p2','p1','p3'],place=[2,1,3];
+  const ks=dayKeys().filter(graded),last=ks[ks.length-1],champ=last?winners(last):[],tk=todayDay();
+  const prev=last?totalsBefore(last):null,prevRank=prev?Object.fromEntries(Object.keys(prev).sort((a,b)=>prev[b]-prev[a]).map((id,i)=>[id,i])):{};
+  const mv=(id,i)=>{if(!prev||ks.length<2||prevRank[id]==null)return '';const d=prevRank[id]-i;return d>0?`<span class="mv up">▲${d}</span>`:d<0?`<span class="mv dn">▼${-d}</span>`:''};
+  const ini=id=>esc(nameOf(id).slice(0,2).toUpperCase());
+  const hot=rows.filter(r=>r.id!==CLAUDE).sort((a,b)=>b.streak-a.streak)[0],hand=rows.slice().sort((a,b)=>b.hitRun-a.hitRun)[0];
+  setHTML($('#v-board'),`<h2 class="sec">Leaderboard</h2>
+  <div class="podium">${order.map((r,i)=>r?`<div class="pod ${cls[i]}">${place[i]===1?'<em class="crown" aria-hidden="true"></em>':''}<span class="av${r.id===CLAUDE?' bot':''}">${ini(r.id)}</span><b>${esc(nameOf(r.id))}</b><div class="pl">${r.total}</div><span>${r.wins} win${r.wins===1?'':'s'} · ${r.calls?Math.round(r.hits/r.calls*100)+'% right':'no calls yet'}</span><div class="step">${place[i]}</div></div>`:'<div></div>').join('')}</div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Today</th><th>Form</th><th>Wins</th><th>Hit %</th><th>Avg</th><th>Best day</th><th>Streak</th><th>Badges</th></tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr class="${r.id===S.uid?'you':''}"><td><b>${i+1}</b>${mv(r.id,i)}</td><td><b>${esc(nameOf(r.id))}</b>${r.id===CLAUDE?' <span style="color:var(--mut)">bot</span>':''}${r.id===S.uid?' <span class="youtag">you</span>':''}</td><td><b>${r.total}</b></td><td>${tk&&played(r.id,tk)&&closed(tk)?pts(dayScore(r.id,tk)):'—'}</td><td>${formHTML(r.id)}</td><td>${r.wins}</td><td>${r.calls?Math.round(r.hits/r.calls*100)+'%':'—'}</td><td>${r.days?Math.round(r.total/r.days):'—'}</td><td>${r.best??'—'}</td><td>${r.streak}</td><td>${r.badges.size}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="hint legend"><i class="fw"></i> won the day <i class="fu"></i> plus day <i class="fd"></i> minus day <i class="f0"></i> sat out · last 5 graded days</p>
+  <div class="stats">
+    <div class="stat"><span>Last champ</span><b>${champ.length?esc(champ.map(nameOf).join(' & ')):'—'}</b><span>${last?esc(dayLabel(last))+' · '+dayScore(champ[0],last)+' pts':'No graded days yet'}</span></div>
+    <div class="stat"><span>Longest streak going</span><b>${hot&&hot.streak?esc(nameOf(hot.id)):'—'}</b><span>${hot&&hot.streak?hot.streak+(hot.streak===1?' day':' days')+' in a row':'Nobody yet'}</span></div>
+    <div class="stat"><span>Hot hand</span><b>${hand&&hand.hitRun?esc(nameOf(hand.id)):'—'}</b><span>${hand&&hand.hitRun?hand.hitRun+(hand.hitRun===1?' call':' calls')+' right in a row':'Nobody on a run yet'}</span></div>
+  </div>
+  ${awardsHTML(rows)}
+  ${triviaHTML(rows)}`);
+}
+function renderResults(){
+  if(!unlocked()){setHTML($('#v-results'),gateHTML('Results'));return}
+  const ks=dayKeys().filter(k=>closed(k)).reverse();
+  if(!ks.length){setHTML($('#v-results'),`<h2 class="sec">Results</h2><div class="note">Nothing to show yet. Results fill in after the cutoff and post as games finish.</div>`);return}
+  setHTML($('#v-results'),`<h2 class="sec">Results</h2>`+ks.map(k=>{const d=S.days[k],w=winners(k),mine=S.uid?picksOf(S.uid,k):null;
+    return `<div class="day"><h2 class="qt" style="font-size:24px">${esc(dayLabel(k,{weekday:'long',month:'short',day:'numeric'}))}</h2><p class="hint">${w.length?'Won by <b>'+esc(w.map(nameOf).join(' & '))+'</b> with '+dayScore(w[0],k):'Still grading'}${mine?' · You: '+dayScore(S.uid,k):''} · Claude: ${dayScore(CLAUDE,k)??'—'}</p>
+    <table class="stack"><thead><tr><th>Call</th><th>Answer</th><th>You</th><th>Pts</th><th>Claude</th><th>Pts</th></tr></thead><tbody>
+    ${d.questions.map(q=>{const r=d.results?.[q.id],p=mine?.[q.id],c=d.claude?.[q.id];return `<tr><td>${esc(q.q)}</td><td>${esc(fmtVal(q,r))}</td><td>${esc(fmtPick(q,p))}</td><td>${p?pts(score(q,p,r)):'—'}</td><td>${esc(fmtPick(q,c))}</td><td>${c?pts(score(q,c,r)):'—'}</td></tr>`}).join('')}
+    </tbody></table></div>`}).join(''));
+}
+function renderBadges(){
+  if(!unlocked()){setHTML($('#v-badges'),gateHTML('Badges'));return}
+  if(!(S.uid&&S.players[S.uid])){setHTML($('#v-badges'),`<h2 class="sec">Badges</h2><div class="note">Pick a name on the Play tab to start earning.</div>`);return}
+  const st=stats(S.uid),cs=stats(CLAUDE),all=Object.fromEntries(allIds().map(id=>[id,stats(id)]));
+  setHTML($('#v-badges'),`<h2 class="sec">Badges</h2>
+  <div class="stats" style="margin:0 0 18px">
+    <div class="stat"><span>Calls graded</span><b>${st.calls}</b><span>${st.hits} right${st.calls?' ('+Math.round(st.hits/st.calls*100)+'%)':''}</span></div>
+    <div class="stat"><span>When you're 70%+ sure</span><b>${st.conf?Math.round(st.confHit/st.conf*100)+'%':'—'}</b><span>${st.conf?`right ${st.confHit} of ${st.conf}. Claude: ${cs.conf?Math.round(cs.confHit/cs.conf*100)+'%':'—'}`:'No confident calls graded yet'}</span></div>
+    <div class="stat"><span>Best streak</span><b>${st.bestStreak}</b><span>days in a row</span></div>
+    ${(()=>{const t=triv(S.uid);return `<div class="stat"><span>Your trivia</span><b>${t?sgn(t.tot):'—'}</b><span>${t?`${t.n} played · ${t.bulls} bullseye${t.bulls===1?'':'s'} · avg ${Math.round(t.off*100)}% off`:'Play a bonus to start'}</span></div>`})()}
+  </div>
+  <div class="badges">${BADGES.map(([id,n,dsc])=>{const h=Object.keys(all).filter(x=>all[x].badges.has(id)).map(nameOf);return `<div class="badge ${st.badges.has(id)?'got':''}"><b>${esc(n)}</b><span>${esc(dsc)}</span>${h.length?`<div class="hint" style="font-size:13px;margin-top:6px">Earned by ${esc(h.join(', '))}</div>`:''}</div>`}).join('')}</div>`);
+}
+function renderExample(){
+  const rows=[['Spurs by 11+','Longshot',.15,.30],['Spurs by 11+','Longshot',.15,.60],['Yes/no','Coin flip',.50,.60],['Yes/no','Coin flip',.50,.85],['Spurs win','Favorite',.70,.80],['Spurs win','Favorite',.70,.95]];
+  setHTML($('#example'),`<h3>Scoring example</h3><p class="hint" style="font-size:15px">Same slider, different odds. Longshots pay more and risk less. Favorites are the opposite.</p>
+  <div class="scroll"><table class="ex"><thead><tr><th>Pick</th><th>Odds</th><th>You say</th><th>Right</th><th>Wrong</th></tr></thead><tbody>
+  ${rows.map(([n,t,o,c])=>`<tr><td>${n}<span class="tg">${t}</span></td><td>${pct(o)}</td><td>${pct(c)}</td><td><b class="up">${sgn(oddsPts(o,c,true))}</b></td><td><b class="dn">${sgn(oddsPts(o,c,false))}</b></td></tr>`).join('')}
+  </tbody></table></div>
+  <details class="how" style="margin-top:12px"><summary>The math</summary><p>You're scored on how much closer your % was to what happened than the odds were. Right: ${K} × ((1 − odds)² − (1 − you)²). Wrong: −${K} × (you² − odds²).</p></details>`);
+}
+
+/* render */
+function setHTML(el,h){if(el._h===h)return;el._h=h;el.innerHTML=h}
+function busy(){const a=document.activeElement;return !!(a&&a.closest&&a.closest('#v-play')&&a.tagName==='INPUT'&&a.type!=='range')}
+function sig(){const k=todayDay();return [k,k&&closed(k),doneToday(),unlocked()].join('|')}
+function render(){if(S.anim||busy()){S.pending=true;return}S.pending=false;
+  const me=S.uid&&S.players[S.uid];const sk=me?stats(S.uid).streak:0;$('#me').textContent=me?me.name+(sk>=2?` · ${sk}-day streak`:''):(S.db?'New player':'Signed out');
+  renderPlay();renderBoard();renderResults();renderBadges();
+  const lk=!unlocked();document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('lockd',lk&&['#board','#results','#badges'].includes(a.hash)));
+  S.sig=sig();
+}
+
+/* actions */
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function toStore(q,d){if(q.type==='yesno')return {p:d.pick===0?d.conf:Math.round((1-d.conf)*100)/100};return {pick:d.pick,conf:d.conf}}
+function buildPick(q,d){
+  if(isPickQ(q)){if(d.pick==null)throw 'Pick a side first.';return toStore(q,d)}
+  if(q.type==='number'){const v=parseFloat(d.val);if(!isFinite(v))throw 'Type a number.';return {val:v}}
+  const lo=parseFloat(d.lo),hi=parseFloat(d.hi);if(!isFinite(lo)||!isFinite(hi))throw 'Fill in both ends.';if(lo>hi)throw 'Low has to be below high.';return {lo,hi};
+}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=['#ffd23f','#fdf9f0','#91a3ff','#4fd68a','#ff6b78'],w=document.createElement('div');w.className='confetti';
+  w.innerHTML=Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${c[i%c.length]};animation-delay:${Math.random()*.5}s;animation-duration:${1.4+Math.random()}s;transform:rotate(${Math.random()*360}deg)"></i>`).join('');
+  document.body.appendChild(w);setTimeout(()=>w.remove(),3200)}
+async function lock(){
+  const k=todayDay();if(!k||closed(k))return toast("Too late, it's past the cutoff.");
+  if(S.anim)return;
+  const card=$('#qcard'),qid=card.dataset.q,q=qOf(k,qid);
+  const mine={...(picksOf(S.uid,k)||{})};if(mine[qid])return;
+  let p;try{p=buildPick(q,S.drafts[k+'|'+qid])}catch(e){return toast(e)}
+  p.at=Date.now();mine[qid]=p;
+  const t0=Date.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  S.anim=true;$('#lock').disabled=true;try{navigator.vibrate?.(25)}catch(e){}
+  card.insertAdjacentHTML('beforeend','<div class="stamp"><b>LOCKED</b></div>');card.classList.add('out');
+  try{const ref=S.db.doc('picks/'+S.uid);if(S.picks[S.uid])await ref.update({[k]:mine});else await ref.set({[k]:mine})}
+  catch(e){S.anim=false;card.classList.remove('out');card.querySelector('.stamp')?.remove();$('#lock').disabled=false;return toast("Couldn't save. You may need contributor access.")}
+  S.picks[S.uid]={...(S.picks[S.uid]||{}),[k]:mine};
+  setTimeout(()=>{S.anim=false;render();if(doneToday())confetti();scrollTo({top:0,behavior:reduce?'auto':'smooth'})},Math.max(0,(reduce?150:700)-(Date.now()-t0)));
+}
+async function signup(e){
+  e.preventDefault();const n=$('#uname').value.trim();
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(n))return toast('3 to 16 letters, numbers or underscores.');
+  if(n.toLowerCase()==='claude'||Object.values(S.players).some(p=>String(p.name).toLowerCase()===n.toLowerCase()))return toast('That name is taken.');
+  try{await S.db.doc('players/'+S.uid).set({name:n,joined:Date.now()});S.players[S.uid]={name:n};toast('Welcome, '+n+'.');render()}
+  catch(err){toast("Couldn't sign up. Ask the owner to add you as a contributor.")}
+}
+function shareText(){const k=todayDay()||dayKeys().pop(),d=S.days[k],m=picksOf(S.uid,k)||{};
+  const sq=q=>{const p=m[q.id],r=q.id==='bonus'?(p?q.answer:null):d.results?.[q.id];if(!p)return '⬛';if(r==null)return '🔒';const v=score(q,p,r);return v>=50?'🟦':v>0?'🟨':'🟥'};
+  return `HUNCH ${dayLabel(k,{month:'numeric',day:'numeric'})}\n${d.questions.map(sq).join('')} ${d.bonus?sq(bq(d)):''}\n${dayScore(S.uid,k)} pts so far`;
+}
+function refreshCard(card,q,d){$('#stake').innerHTML=stakeHTML(q,d);const w=$('#why');if(w)w.outerHTML=whyHTML(q,d)}
+function choose(o){const card=o.closest('.card'),k=todayDay(),q=qOf(k,card.dataset.q),d=S.drafts[k+'|'+q.id];
+  d.pick=+o.dataset.pick;const mn=minConf(q,d.pick);d.conf=Math.max(d.conf??0,mn);
+  card.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',b===o));
+  const sl=card.querySelector('.sl'),r=sl.querySelector('input');sl.classList.remove('off');r.disabled=false;r.min=Math.round(mn*100);r.value=Math.round(d.conf*100);sl.querySelector('output').textContent=Math.round(d.conf*100)+'%';
+  refreshCard(card,q,d)}
+const P=$('#v-play');
+P.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const card=e.target.closest('.card'),k=todayDay(),qid=card.dataset.q,d=S.drafts[k+'|'+qid],q=qOf(k,qid);
+  if(f==='conf'){d.conf=e.target.value/100;card.querySelector('.sl output').textContent=e.target.value+'%'}else d[f]=e.target.value;
+  refreshCard(card,q,d)});
+P.addEventListener('click',e=>{
+  const o=e.target.closest('.opt');if(o)return choose(o);
+  if(e.target.id==='lock')return lock();
+  if(e.target.id==='start'){S.started=true;render();return}
+  if(e.target.id==='share')navigator.clipboard.writeText(shareText()).then(()=>toast('Copied. Drop it in the group chat.'),()=>toast("Couldn't copy here."));
+});
+P.addEventListener('submit',e=>{if(e.target.id==='signup')signup(e)});
+P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.nums')){e.preventDefault();lock()}});
+P.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;if(!$('#v-play').classList.contains('on'))return;const n=parseInt(e.key,10);if(!(n>=1&&n<=9))return;const o=document.querySelectorAll('#qcard .opt')[n-1];if(o){e.preventDefault();choose(o);o.focus()}});
+
+/* routing & clock */
+const VIEWS=['play','board','results','badges','rules'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'play';for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);document.querySelectorAll('.nav a').forEach(a=>{if(a.hash==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);route();renderExample();
+function tick(){const k=todayDay(),cut=k?cutoffOf(S.days[k]):0;
+  $('.clock').classList.toggle('hot',!!(k&&Date.now()<cut&&cut-Date.now()<3600e3&&!doneToday()));
+  if(k&&Date.now()<cut){$('#clockLabel').textContent=doneToday()?'Picks reveal in':"Today's calls lock in";$('#cd').textContent=hms((cut-Date.now())/1000)}
+  else{$('#clockLabel').textContent='Next Hunch in';$('#cd').textContent=hms(untilMidnight())}
+  if(S.db&&sig()!==S.sig)render()}
+setInterval(tick,1000);tick();
+
+/* data */
+function status(h,warn){$('#status').innerHTML=h?`<div class="note"${warn?' style="box-shadow:inset 0 0 0 3px var(--hot)"':''}>${h}</div>`:''}
+const idOf=d=>d.id||d.ref?.id||String(d.path||'').split('/').pop();
+function sub(col){S.db.collection(col).onSnapshot(snap=>{const o={};for(const d of snap.docs)o[idOf(d)]=d.data();S[col]=o;S.ready[col]=1;if(Object.values(S.ready).every(Boolean))status('');render()},
+  ()=>status("Couldn't load the game. Make sure you're signed in to Claude and invited to this game.",true))}
+async function boot(){
+  status('Shuffling the deck…');
+  setTimeout(()=>{if(!Object.values(S.ready).every(Boolean))status('Still loading. If this sticks, check your connection or ask for an invite.',true)},10000);
+  const db=await claude.use('db');
+  if(!db){status('Sign in to Claude to play. Your calls and the board live in your account.',true);$('#me').textContent='Signed out';return}
+  S.db=db;const u=await claude.use('user');S.uid=u?await u.id():null;
+  sub('days');sub('players');sub('picks');
+}
+boot();
+}
+</script>
+</body>
+</html>
