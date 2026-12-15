@@ -9,6 +9,14 @@
 <meta property="og:description" content="Five quick calls a day plus a trivia bonus. Pick, say how sure you are, beat your friends (and Claude). Locks at 1 PM ET.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#1d3fd8">
+<meta property="og:url" content="https://hunch2027.github.io/">
+<meta property="og:image" content="https://hunch2027.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hunch: 5 quick calls a day. Say how sure you are. Beat your friends.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://hunch2027.github.io/og.png">
+<link rel="apple-touch-icon" href="og-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d3fd8'/%3E%3Ctext x='29' y='46' font-family='Arial Black,Arial' font-weight='900' font-size='38' text-anchor='middle' fill='%23fdf9f0'%3EH%3C/text%3E%3Ccircle cx='50' cy='44' r='5' fill='%23ffd23f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -468,12 +476,12 @@ function doneView(k){
     ${bonus&&m.bonus?`<div class="stake"><div><small>Bonus answer</small><b>${esc(fmtVal(bonus,bonus.answer))}</b></div><div><small>You guessed</small><b>${esc(fmtPick(bonus,m.bonus))}</b></div><div><small>You scored</small><b class="${bs>=0?'up':'dn'}">${sgn(bs)}</b></div></div><p class="hint">${esc(bonus.explain||'')}</p>`:''}
     ${closed(k)?'':riskHTML(k)}
     <div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,closed(k))).join('')}</div>
-    <div class="stake"><button class="ghost" id="share">Copy my grid</button><button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>
+    <div class="stake">${shareBtn()}<button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>
   </div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
 }
 function missedView(k){const d=S.days[k];
   return `<div class="stage"><div class="big">${esc(dayLabel(k))}</div><p class="lede">${played(S.uid,k)?'Calls are locked.':"You missed today's cutoff. Here's how everyone else played."} New calls drop at midnight.</p>
-  <div class="deck"><div class="card"><div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,true)).join('')}</div></div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
+  <div class="deck"><div class="card"><div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,true)).join('')}</div>${played(S.uid,k)?`<div class="stake">${shareBtn()}<button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>`:''}</div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
 }
 function signupView(){const inn=S.mode==='in';
   return `<div class="stage"><div class="big">${inn?'Welcome back.':'Pick a name.'}</div><p class="lede">${inn?'Your name and PIN bring back all your picks and history, on any phone or computer.':"It's how you'll show up on the board, and it sticks. Your PIN gets you back in on a new phone."}</p>
@@ -648,8 +656,19 @@ async function signOut(){const t=S.token;signOutLocal();try{if(t)await rpc('hunc
 document.addEventListener('click',e=>{if(e.target.id==='signout')signOut()});
 function shareText(){const k=todayDay()||dayKeys().pop(),d=S.days[k],m=picksOf(S.uid,k)||{};
   const sq=q=>{const p=m[q.id],r=q.id==='bonus'?(p?q.answer:null):d.results?.[q.id];if(!p)return '⬛';if(r==null)return '🔒';const v=score(q,p,r);return v>=50?'🟦':v>0?'🟨':'🟥'};
-  return `HUNCH ${dayLabel(k,{month:'numeric',day:'numeric'})}\n${d.questions.map(sq).join('')} ${d.bonus?sq(bq(d)):''}\n${dayScore(S.uid,k)} pts so far`;
+  const me=dayScore(S.uid,k)??0,grid=`${d.questions.map(sq).join('')}${d.bonus?' '+sq(bq(d)):''}`;let line;
+  const hs=Object.keys(S.players).filter(id=>played(id,k)),r=1+hs.filter(id=>(dayScore(id,k)??0)>me).length,rk=closed(k)&&hs.length>1?` · ${ordinal(r)} of ${hs.length}`:'';
+  if(graded(k)){const cl=dayScore(CLAUDE,k);line=`${me} pts${rk}${rk&&r===1?' 👑':''}${cl!=null?(me>cl?' · beat Claude 🤖':' · Claude got me 🤖'):''}`}
+  else{const left=d.questions.filter(q=>d.results?.[q.id]==null).length;line=`${me} pts so far${rk}${left?` · ${left} call${left===1?'':'s'} still live`:''}`}
+  const st=stats(S.uid).streak;
+  return `HUNCH ${dayLabel(k,{month:'numeric',day:'numeric'})}\n${grid}\n${line}${st>=2?`\n🔥 ${st}-day streak`:''}\n${SITE}`;
 }
+const SITE='https://hunch2027.github.io';
+const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const touchShare=()=>!!navigator.share&&matchMedia('(pointer:coarse)').matches;
+const shareBtn=()=>`<button class="ghost" id="share">${touchShare()?'Share my grid':'Copy my grid'}</button>`;
+function doShare(){const t=shareText(),copy=()=>navigator.clipboard.writeText(t).then(()=>toast('Copied. Drop it in the group chat.'),()=>toast("Couldn't copy here."));
+  if(touchShare())navigator.share({text:t}).catch(e=>{if(e&&e.name!=='AbortError')copy()});else copy()}
 function refreshCard(card,q,d){$('#stake').innerHTML=stakeHTML(q,d);const w=$('#why');if(w)w.outerHTML=whyHTML(q,d)}
 function choose(o){const card=o.closest('.card'),k=todayDay(),q=qOf(k,card.dataset.q),d=S.drafts[k+'|'+q.id];
   d.pick=+o.dataset.pick;const mn=minConf(q,d.pick);d.conf=Math.max(d.conf??0,mn);
@@ -665,7 +684,7 @@ P.addEventListener('click',e=>{
   if(e.target.id==='lock')return lock();
   if(e.target.id==='start'){S.started=true;render();return}
   if(e.target.id==='mode'){S.mode=S.mode==='in'?'new':'in';render();$('#uname')?.focus();return}
-  if(e.target.id==='share')navigator.clipboard.writeText(shareText()).then(()=>toast('Copied. Drop it in the group chat.'),()=>toast("Couldn't copy here."));
+  if(e.target.id==='share')doShare();
 });
 P.addEventListener('submit',e=>{if(e.target.id==='signup')signup(e)});
 P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.nums')){e.preventDefault();lock()}});
