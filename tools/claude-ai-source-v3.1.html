@@ -676,7 +676,7 @@ function shareLine(k,short){const d=S.days[k],me=dayScore(S.uid,k)??0;
   const left=d.questions.filter(q=>d.results?.[q.id]==null).length;return `${me} pts so far${rk}${left?` · ${left}${short?'':` call${left===1?'':'s'}`} still live`:''}`}
 function shareText(){const k=todayDay()||dayKeys().pop(),y=prevKey(k),lab=x=>dayLabel(x,{month:'numeric',day:'numeric'});
   // Link goes before a closing line: with text after the link, iMessage shows a plain link instead of a big preview card.
-  const st=stats(S.uid).streak,tail=`\n${SITE}\n${st>=2?`🔥 ${st}-day streak`:'Your move 👀'}`;
+  const tail=`\n${SITE}\nYour move 👀`;
   if(y&&S.days[y]&&played(S.uid,y)){let t=`HUNCH ${lab(y)}\n${shareGrid(y)}\n${shareLine(y)}`;
     if(k!==y&&played(S.uid,k))t+=`\n\nToday: ${shareGrid(k)}\n${shareLine(k,true)}`;return t+tail}
   return `HUNCH ${lab(k)}\n${shareGrid(k)}\n${shareLine(k)}`+tail}
