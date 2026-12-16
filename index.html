@@ -301,7 +301,7 @@ a.who{text-decoration:none}
 
 <script>
 {
-const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='46056951fb82';
+const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='46fe9d8bdf46';
 const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -699,8 +699,13 @@ function shareText(){const k=todayDay()||dayKeys().pop(),y=prevKey(k),lab=x=>day
   // Link goes before a closing line: with text after the link, iMessage shows a plain link instead of a big preview card.
   const tail=`\n${SITE}\nYour move 👀`;
   if(y&&S.days[y]&&played(S.uid,y)){let t=`HUNCH ${lab(y)}\n${shareGrid(y)}\n${shareLine(y)}`;
-    if(k!==y&&played(S.uid,k))t+=`\n\nToday: ${shareGrid(k)}\n${shareLine(k,true)}`;return t+tail}
-  return `HUNCH ${lab(k)}\n${shareGrid(k)}\n${shareLine(k)}`+tail}
+    if(k!==y&&played(S.uid,k))t+=`\n\nToday: ${shareToday(k)}`;return t+tail}
+  return `HUNCH ${lab(k)}\n${shareToday(k)}`+tail}
+// Today before any call is graded: "🔒 LOCKED · Bonus 🟦 +85" instead of a row of locks.
+function shareToday(k){const d=S.days[k],m=picksOf(S.uid,k)||{},b=bq(d);
+  if(d.questions.some(q=>d.results?.[q.id]!=null))return `${shareGrid(k)}\n${shareLine(k,true)}`;
+  if(!b||!m.bonus)return '🔒 LOCKED';const v=score(b,m.bonus,b.answer);
+  return `🔒 LOCKED · Bonus ${v>=50?'🟦':v>0?'🟨':'🟥'} ${sgn(v)}`}
 const SITE='https://hunch2027.github.io';
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 const touchShare=()=>!!navigator.share&&matchMedia('(pointer:coarse)').matches;
