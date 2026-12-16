@@ -73,7 +73,6 @@ main{max-width:1100px;margin:0 auto;padding:8px 16px 80px}
 .prog i.d{background:var(--on)}.prog i.c{background:var(--acc)}
 .meta{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;color:var(--mut)}
 .chip{display:inline-block;background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px}
-.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.chip.ok{background:light-dark(#e3f4e6,#173a2a);color:var(--win)}
 .fair{margin:10px 0 0;font-size:14px;line-height:1.4;color:var(--mut);text-align:center}.fair b{color:var(--ink)}
 .qt{font:800 clamp(24px,4.6vw,34px)/1.12 Unbounded,sans-serif;letter-spacing:-.01em}
 .hint{margin:0;color:var(--mut)}
@@ -301,7 +300,7 @@ a.who{text-decoration:none}
 
 <script>
 {
-const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='fdb3359e1470';
+const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='2e365c025488';
 const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -436,7 +435,7 @@ function questionView(k){
   const dr=draftFor(k,q);
   return `<div class="stage qstage">${progHTML(k,i)}<div class="deck"><article class="card in" id="qcard" data-q="${q.id}">
     ${isB&&q.started?`<div class="btimer" id="btimer" data-end="${q.started+(q.secs||30)*1000}" data-secs="${q.secs||30}" role="timer" aria-label="Time left"><span><i></i></span><b>${q.secs||30}</b></div>`:''}
-    <div class="qa"><div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="tags">${isB?'':'<span class="chip ok" title="Open book: look anything up before you lock">🔎 Research OK</span>'}<span class="chip">${esc(q.cat||'')}</span></span></div>
+    <div class="qa"><div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="chip">${esc(q.cat||'')}</span></div>
     <h2 class="qt">${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
     ${ctxHTML(q)}</div>
     <div class="qb">${inputHTML(k,q)}
