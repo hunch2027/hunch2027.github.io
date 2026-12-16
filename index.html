@@ -73,6 +73,8 @@ main{max-width:1100px;margin:0 auto;padding:8px 16px 80px}
 .prog i.d{background:var(--on)}.prog i.c{background:var(--acc)}
 .meta{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;color:var(--mut)}
 .chip{display:inline-block;background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.chip.ok{background:light-dark(#e3f4e6,#173a2a);color:var(--win)}
+.fair{margin:10px 0 0;font-size:14px;line-height:1.4;color:var(--mut);text-align:center}.fair b{color:var(--ink)}
 .qt{font:800 clamp(24px,4.6vw,34px)/1.12 Unbounded,sans-serif;letter-spacing:-.01em}
 .hint{margin:0;color:var(--mut)}
 .big{font:900 clamp(44px,10vw,80px)/.95 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--on)}
@@ -284,7 +286,7 @@ a.who{text-decoration:none}
     <h2 class="sec">Rules</h2>
     <div class="rules">
       <div class="card rcard">
-        <div class="rl"><span>1</span><div><b>The day</b><p>5 calls and a bonus drop at midnight ET. Everything locks at 1 PM. Locked means locked.</p></div></div>
+        <div class="rl"><span>1</span><div><b>The day</b><p>5 calls and a bonus drop at midnight ET. Everything locks at 1 PM. Locked means locked. It's open book: Google, check the lines, text a friend, research all you want on the 5 calls. The bonus is the one exception (see 3).</p></div></div>
         <div class="rl"><span>2</span><div><b>Picks</b><p>Each option shows its odds: the real chance it happens, taken from sportsbook lines with the bookmaker's cut removed (or a stated model when there's no line). Each card says where its odds came from. Pick a side, then slide how sure you are, starting 10 points above the odds.</p></div></div>
         <div class="rl"><span>3</span><div><b>Numbers</b><p>One guess. Dead on is +100; the further off, the fewer points, down to −100. The bonus works the same, except it never goes below 0, and you get 30 seconds once you hit Start. No looking it up.</p></div></div>
         <div class="rl"><span>4</span><div><b>Winning</b><p>Most points once it's all graded. Claude plays too and takes a flat 50 on the bonus.</p></div></div>
@@ -299,7 +301,7 @@ a.who{text-decoration:none}
 
 <script>
 {
-const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='27526b4d03b1';
+const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='fdb3359e1470';
 const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -434,7 +436,7 @@ function questionView(k){
   const dr=draftFor(k,q);
   return `<div class="stage qstage">${progHTML(k,i)}<div class="deck"><article class="card in" id="qcard" data-q="${q.id}">
     ${isB&&q.started?`<div class="btimer" id="btimer" data-end="${q.started+(q.secs||30)*1000}" data-secs="${q.secs||30}" role="timer" aria-label="Time left"><span><i></i></span><b>${q.secs||30}</b></div>`:''}
-    <div class="qa"><div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="chip">${esc(q.cat||'')}</span></div>
+    <div class="qa"><div class="meta"><span>${isB?'Bonus':`Call ${i+1} of ${d.questions.length}`}</span><span class="tags">${isB?'':'<span class="chip ok" title="Open book: look anything up before you lock">🔎 Research OK</span>'}<span class="chip">${esc(q.cat||'')}</span></span></div>
     <h2 class="qt">${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
     ${ctxHTML(q)}</div>
     <div class="qb">${inputHTML(k,q)}
@@ -467,6 +469,7 @@ function introView(k){const d=S.days[k];
   <div class="deck"><div class="card"><h2 class="qt">Today's lineup</h2><div class="list">${d.questions.map((q,i)=>`<div class="tix"><span class="n">${i+1}</span><span class="q">${esc(q.cat||'Mystery')}</span><span class="p">${typeWord(q)}</span></div>`).join('')}${d.bonus?`<div class="tix"><span class="n">★</span><span class="q">Bonus: ${esc(d.bonus.cat||'Trivia')}</span><span class="p">Your number</span></div>`:''}</div>
   ${pulseHTML(k)}
   <div class="how3"><div><b>1. Pick</b>Every option shows its odds. Longshots pay more.</div><div><b>2. Slide</b>How sure are you? More sure means bigger wins and bigger losses.</div><div><b>3. Lock</b>No take-backs. Results post tonight.</div></div>
+  <p class="fair">🔎 <b>Research allowed.</b> Google it, check the lines, ask around. All 5 calls are open book. The bonus is the one exception: 30 seconds, from memory.</p>
   <button class="go" id="start">Start today's Hunch</button></div></div></div>`;
 }
 function pulseHTML(k){const n=(S.locked[k]||[]).filter(id=>id!==S.uid&&S.players[id]).length;return n?`<p class="pulse"><i></i>${n} ${n===1?'friend has':'friends have'} locked in today.</p>`:''}
