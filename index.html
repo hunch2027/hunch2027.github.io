@@ -299,7 +299,7 @@ a.who{text-decoration:none}
 
 <script>
 {
-const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='dc31f9aba618';
+const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='27526b4d03b1';
 const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -695,7 +695,7 @@ function shareLine(k,short){const d=S.days[k],me=dayScore(S.uid,k)??0;
   const left=d.questions.filter(q=>d.results?.[q.id]==null).length;return `${me} pts so far${rk}${left?` · ${left}${short?'':` call${left===1?'':'s'}`} still live`:''}`}
 function shareText(){const k=todayDay()||dayKeys().pop(),y=prevKey(k),lab=x=>dayLabel(x,{month:'numeric',day:'numeric'});
   // Link goes before a closing line: with text after the link, iMessage shows a plain link instead of a big preview card.
-  const tail=`\nPlay now at ${SITE} 👀`;
+  const tail=`\nPlay now at ${SITE.replace(/^https?:\/\//,'')}`;
   if(y&&S.days[y]&&played(S.uid,y)){let t=`HUNCH ${lab(y)}\n${shareGrid(y)}\n${shareLine(y)}`;
     if(k!==y&&played(S.uid,k))t+=`\n\nToday: ${shareToday(k)}`;return t+tail}
   return `HUNCH ${lab(k)}\n${shareToday(k)}`+tail}
