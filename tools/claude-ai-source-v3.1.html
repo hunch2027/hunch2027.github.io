@@ -283,7 +283,7 @@ h2.sec{font:900 clamp(32px,6vw,52px)/1 Unbounded,sans-serif;letter-spacing:-.02e
       <div class="card rcard">
         <div class="rl"><span>1</span><div><b>The day</b><p>5 calls and a bonus drop at midnight ET. Everything locks at 1 PM. Locked means locked. It's open book: Google, check the lines, text a friend, research all you want on the 5 calls. The bonus is the one exception (see 3).</p></div></div>
         <div class="rl"><span>2</span><div><b>Picks</b><p>Each option shows its odds: the real chance it happens, taken from sportsbook lines with the bookmaker's cut removed (or a stated model when there's no line). Each card says where its odds came from. Pick a side, then slide how sure you are, starting 10 points above the odds.</p></div></div>
-        <div class="rl"><span>3</span><div><b>Numbers</b><p>One guess. Dead on is +100; the further off, the fewer points, down to −100. The bonus works the same, except it never goes below 0, and you get 30 seconds once you hit Start. No looking it up.</p></div></div>
+        <div class="rl"><span>3</span><div><b>Numbers</b><p>One guess. Dead on is +100; the further off, the fewer points, down to −100. The bonus works the same, except it never goes below 0, and you get 30 seconds once you hit Start. No looking it up. Bonus points join your total at the 1 PM lock, so the board stays fair while people are still playing.</p></div></div>
         <div class="rl"><span>4</span><div><b>Winning</b><p>Most points once it's all graded. Claude plays too and takes a flat 50 on the bonus.</p></div></div>
       </div>
       <div class="card rcard" id="example"></div>
@@ -352,23 +352,23 @@ const graded=k=>{const d=S.days[k];return !!d&&d.questions.every(q=>d.results?.[
 const played=(id,k)=>{const p=picksOf(id,k);return !!p&&Object.keys(p).some(x=>/^q\d|^bonus$/.test(x))};
 const bq=d=>d.bonus?{...d.bonus,id:'bonus'}:null;
 const qOf=(k,id)=>id==='bonus'?bq(S.days[k]):S.days[k].questions.find(x=>x.id===id);
-function dayScore(id,k){const d=S.days[k],pk=picksOf(id,k);if(!d||!pk)return null;let t=0;for(const q of d.questions){const v=score(q,pk[q.id],d.results?.[q.id]);if(v!=null)t+=v}if(d.bonus){if(id===CLAUDE)t+=50;else if(pk.bonus)t+=score(bq(d),pk.bonus,d.bonus.answer)??0}return t}
+function dayScore(id,k){const d=S.days[k],pk=picksOf(id,k);if(!d||!pk)return null;let t=0;for(const q of d.questions){const v=score(q,pk[q.id],d.results?.[q.id]);if(v!=null)t+=v}if(d.bonus&&closed(k)){if(id===CLAUDE)t+=50;else if(pk.bonus)t+=score(bq(d),pk.bonus,d.bonus.answer)??0}return t}
 function winners(k){if(!graded(k))return [];let best=-Infinity,w=[];for(const id of allIds()){if(!played(id,k))continue;const s=dayScore(id,k);if(s>best){best=s;w=[id]}else if(s===best)w.push(id)}return w}
 const BADGES=[['first','Opening call','Lock in your first call.'],['sniper','Sniper','Hit a call you were 90%+ sure about.'],['faceplant','Faceplant','Miss a call you were 90%+ sure about.'],['longshot','Longshot','Hit a pick the odds gave 20% or less.'],['bullseye','Bullseye','Land a number guess within 5% of the max miss.'],['clean','Clean sheet','Score above zero on every call in a day.'],['beatbot','Beat the bot','Outscore Claude on a day.'],['champ','Daily champ','Win a day.'],['big','Big day','Score 300+ in a single day.'],['heat','Heating up','Play 3 days in a row.'],['iron','Iron streak','Play 7 days in a row.'],['hot','Hot hand','Hit 5 calls in a row.'],['brain','Know-it-all','Score 90+ on a bonus.']];
 function stats(id){
-  const st={total:0,wins:0,days:0,best:null,streak:0,bestStreak:0,hitRun:0,bestHit:0,conf:0,confHit:0,calls:0,hits:0,badges:new Set()};
+  const st={total:0,wins:0,days:0,cdays:0,best:null,streak:0,bestStreak:0,hitRun:0,bestHit:0,conf:0,confHit:0,calls:0,hits:0,badges:new Set()};
   const keys=dayKeys();let run=0,prev=null;
   for(const k of keys){
     const d=S.days[k],pk=picksOf(id,k);
     if(!played(id,k)){run=0;prev=k;continue}
-    st.days++;run=(prev&&run&&played(id,prev))?run+1:1;st.bestStreak=Math.max(st.bestStreak,run);prev=k;st.badges.add('first');
+    st.days++;if(closed(k))st.cdays++;run=(prev&&run&&played(id,prev))?run+1:1;st.bestStreak=Math.max(st.bestStreak,run);prev=k;st.badges.add('first');
     const ds=dayScore(id,k);st.total+=ds;let allPos=true;
     for(const q of d.questions){const p=pk[q.id],r=d.results?.[q.id];if(!p){allPos=false;continue}if(r==null)continue;
       const h=isHit(q,p,r),v=score(q,p,r),c=confOf(q,p);st.calls++;if(h)st.hits++;st.hitRun=h?st.hitRun+1:0;st.bestHit=Math.max(st.bestHit,st.hitRun);if(v<=0)allPos=false;
       if(c!=null&&c>=.7){st.conf++;if(h)st.confHit++}if(c!=null&&c>=.9)st.badges.add(h?'sniper':'faceplant');
       const o=oddsOf(q);if(o&&h){const a=asPick(q,p);if(o[a.pick]<=.2)st.badges.add('longshot')}
       if((q.type==='number'&&Math.abs(p.val-r)<=q.scale*.05)||(q.type==='range'&&h&&p.hi-p.lo<=q.scale/4))st.badges.add('bullseye')}
-    if(d.bonus&&pk.bonus&&id!==CLAUDE&&score(bq(d),pk.bonus,d.bonus.answer)>=90)st.badges.add('brain');
+    if(d.bonus&&pk.bonus&&id!==CLAUDE&&closed(k)&&score(bq(d),pk.bonus,d.bonus.answer)>=90)st.badges.add('brain');
     if(graded(k)){if(st.best==null||ds>st.best)st.best=ds;if(allPos)st.badges.add('clean');if(ds>=300)st.badges.add('big');if(winners(k).includes(id)){st.wins++;st.badges.add('champ')}if(id!==CLAUDE&&played(CLAUDE,k)&&ds>dayScore(CLAUDE,k))st.badges.add('beatbot')}
   }
   if(st.bestStreak>=3)st.badges.add('heat');if(st.bestStreak>=7)st.badges.add('iron');if(st.bestHit>=5)st.badges.add('hot');
@@ -500,7 +500,7 @@ function doneView(k){
   const d=S.days[k],m=picksOf(S.uid,k)||{},bonus=bq(d),bs=bonus&&m.bonus?score(bonus,m.bonus,bonus.answer):null;
   return `<div class="stage"><div class="big">Hunch is in.</div><p class="lede">${closed(k)?'Calls are locked. Here is how everyone played.':`Your calls are locked. Everyone's picks and Claude's show up at ${etTime(new Date(cutoffOf(d)).toISOString())}.`}</p>
   <div class="deck"><div class="card">
-    ${bonus&&m.bonus?`<div class="stake"><div><small>Bonus answer</small><b>${esc(fmtVal(bonus,bonus.answer))}</b></div><div><small>You guessed</small><b>${esc(fmtPick(bonus,m.bonus))}</b></div><div><small>You scored</small><b class="${bs>=0?'up':'dn'}">${sgn(bs)}</b></div></div><p class="hint">${esc(bonus.explain||'')}</p>`:''}
+    ${bonus&&m.bonus?`<div class="stake"><div><small>Bonus answer</small><b>${esc(fmtVal(bonus,bonus.answer))}</b></div><div><small>You guessed</small><b>${esc(fmtPick(bonus,m.bonus))}</b></div><div><small>You scored${closed(k)?'':' · counts at 1 PM'}</small><b class="${bs>=0?'up':'dn'}">${sgn(bs)}</b></div></div><p class="hint">${esc(bonus.explain||'')}</p>`:''}
     ${closed(k)?'':riskHTML(k)}
     <div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,closed(k))).join('')}</div>
     <div class="stake">${shareBtn()}<button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>
@@ -531,7 +531,7 @@ function gateHTML(t){return `<h2 class="sec">${t}</h2><div class="note"><b>Play 
 function callsOf(id){const out=[];for(const k of dayKeys()){const d=S.days[k],pk=picksOf(id,k);if(!pk)continue;
   for(const q of d.questions){const p=pk[q.id],r=d.results?.[q.id];if(!p||r==null)continue;const o=oddsOf(q),a=isPickQ(q)?asPick(q,p):null;
     out.push({k,q,p,r,v:score(q,p,r),hit:isHit(q,p,r),c:confOf(q,p),odds:o&&a?o[a.pick]:null})}
-  if(id!==CLAUDE&&d.bonus&&pk.bonus)out.push({k,q:bq(d),p:pk.bonus,r:d.bonus.answer,v:score(bq(d),pk.bonus,d.bonus.answer),bonus:true})}
+  if(id!==CLAUDE&&d.bonus&&pk.bonus&&closed(k))out.push({k,q:bq(d),p:pk.bonus,r:d.bonus.answer,v:score(bq(d),pk.bonus,d.bonus.answer),bonus:true})}
   return out}
 function totalsBefore(k){const t={};for(const id of allIds())t[id]=dayKeys().filter(x=>x<k).reduce((a,x)=>a+(played(id,x)?dayScore(id,x):0),0);return t}
 function awardsHTML(rows){
@@ -581,7 +581,7 @@ function renderBoard(){
   setHTML($('#v-board'),`<h2 class="sec">Leaderboard</h2>
   <div class="podium">${order.map((r,i)=>r?`<div class="pod ${cls[i]}">${place[i]===1?'<em class="crown" aria-hidden="true"></em>':''}<span class="av${r.id===CLAUDE?' bot':''}">${ini(r.id)}</span><b>${esc(nameOf(r.id))}</b><div class="pl">${r.total}</div><span>${r.wins} win${r.wins===1?'':'s'} · ${r.calls?Math.round(r.hits/r.calls*100)+'% right':'no calls yet'}</span><div class="step">${place[i]}</div></div>`:'<div></div>').join('')}</div>
   <div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Today</th><th>Form</th><th>Wins</th><th>Hit %</th><th>Avg</th><th>Best day</th><th>Streak</th><th>Badges</th></tr></thead><tbody>
-  ${rows.map((r,i)=>`<tr class="${r.id===S.uid?'you':''}"><td><b>${i+1}</b>${mv(r.id,i)}</td><td><b>${esc(nameOf(r.id))}</b>${r.id===CLAUDE?' <span style="color:var(--mut)">bot</span>':''}${r.id===S.uid?' <span class="youtag">you</span>':''}</td><td><b>${r.total}</b></td><td>${tk&&played(r.id,tk)&&closed(tk)?pts(dayScore(r.id,tk)):'—'}</td><td>${formHTML(r.id)}</td><td>${r.wins}</td><td>${r.calls?Math.round(r.hits/r.calls*100)+'%':'—'}</td><td>${r.days?Math.round(r.total/r.days):'—'}</td><td>${r.best??'—'}</td><td>${r.streak}</td><td>${r.badges.size}</td></tr>`).join('')}
+  ${rows.map((r,i)=>`<tr class="${r.id===S.uid?'you':''}"><td><b>${i+1}</b>${mv(r.id,i)}</td><td><b>${esc(nameOf(r.id))}</b>${r.id===CLAUDE?' <span style="color:var(--mut)">bot</span>':''}${r.id===S.uid?' <span class="youtag">you</span>':''}</td><td><b>${r.total}</b></td><td>${tk&&played(r.id,tk)&&closed(tk)?pts(dayScore(r.id,tk)):'—'}</td><td>${formHTML(r.id)}</td><td>${r.wins}</td><td>${r.calls?Math.round(r.hits/r.calls*100)+'%':'—'}</td><td>${r.cdays?Math.round(r.total/r.cdays):'—'}</td><td>${r.best??'—'}</td><td>${r.streak}</td><td>${r.badges.size}</td></tr>`).join('')}
   </tbody></table></div>
   <p class="hint legend"><i class="fw"></i> won the day <i class="fu"></i> plus day <i class="fd"></i> minus day <i class="f0"></i> sat out · last 5 graded days</p>
   <div class="stats">
