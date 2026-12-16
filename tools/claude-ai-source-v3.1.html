@@ -666,15 +666,19 @@ async function signup(e){
   try{await S.db.doc('players/'+S.uid).set({name:n,joined:Date.now()});S.players[S.uid]={name:n};toast('Welcome, '+n+'.');render()}
   catch(err){toast("Couldn't sign up. Ask the owner to add you as a contributor.")}
 }
-function shareText(){const k=todayDay()||dayKeys().pop(),d=S.days[k],m=picksOf(S.uid,k)||{};
+// Share: lead with yesterday's graded grid (if you played it), then today's line. Falls back to today only.
+function shareGrid(k){const d=S.days[k],m=picksOf(S.uid,k)||{};
   const sq=q=>{const p=m[q.id],r=q.id==='bonus'?(p?q.answer:null):d.results?.[q.id];if(!p)return '⬛';if(r==null)return '🔒';const v=score(q,p,r);return v>=50?'🟦':v>0?'🟨':'🟥'};
-  const me=dayScore(S.uid,k)??0,grid=`${d.questions.map(sq).join('')}${d.bonus?' '+sq(bq(d)):''}`;let line;
+  return `${d.questions.map(sq).join('')}${d.bonus?' '+sq(bq(d)):''}`}
+function shareLine(k,short){const d=S.days[k],me=dayScore(S.uid,k)??0;
   const hs=Object.keys(S.players).filter(id=>played(id,k)),r=1+hs.filter(id=>(dayScore(id,k)??0)>me).length,rk=closed(k)&&hs.length>1?` · ${ordinal(r)} of ${hs.length}`:'';
-  if(graded(k)){const cl=dayScore(CLAUDE,k);line=`${me} pts${rk}${rk&&r===1?' 👑':''}${cl!=null?(me>cl?' · beat Claude 🤖':' · Claude got me 🤖'):''}`}
-  else{const left=d.questions.filter(q=>d.results?.[q.id]==null).length;line=`${me} pts so far${rk}${left?` · ${left} call${left===1?'':'s'} still live`:''}`}
-  const st=stats(S.uid).streak;
-  return `HUNCH ${dayLabel(k,{month:'numeric',day:'numeric'})}\n${grid}\n${line}${st>=2?`\n🔥 ${st}-day streak`:''}\n${SITE}`;
-}
+  if(graded(k)){const cl=dayScore(CLAUDE,k);return `${me} pts${rk}${rk&&r===1?' 👑':''}${cl!=null?(me>cl?' · beat Claude 🤖':' · Claude got me 🤖'):''}`}
+  const left=d.questions.filter(q=>d.results?.[q.id]==null).length;return `${me} pts so far${rk}${left?` · ${left}${short?'':` call${left===1?'':'s'}`} still live`:''}`}
+function shareText(){const k=todayDay()||dayKeys().pop(),y=prevKey(k),lab=x=>dayLabel(x,{month:'numeric',day:'numeric'});
+  const st=stats(S.uid).streak,tail=`${st>=2?`\n🔥 ${st}-day streak`:''}\n${SITE}`;
+  if(y&&S.days[y]&&played(S.uid,y)){let t=`HUNCH ${lab(y)}\n${shareGrid(y)}\n${shareLine(y)}`;
+    if(k!==y&&played(S.uid,k))t+=`\n\nToday: ${shareGrid(k)}\n${shareLine(k,true)}`;return t+tail}
+  return `HUNCH ${lab(k)}\n${shareGrid(k)}\n${shareLine(k)}`+tail}
 const SITE='https://hunch2027.github.io';
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 const touchShare=()=>!!navigator.share&&matchMedia('(pointer:coarse)').matches;
