@@ -26,8 +26,8 @@ FAV = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
 DESC = "Five quick calls a day plus a trivia bonus. Pick, say how sure you are, beat your friends (and Claude). Locks at 1 PM ET."
 sub(r'<meta name="claude:search"[^>]*>',
     f'<meta name="description" content="{DESC}">\n'
-    f'<meta property="og:title" content="Hunch">\n<meta property="og:description" content="{DESC}">\n'
-    '<meta property="og:type" content="website">\n<meta name="theme-color" content="#1d3fd8">\n<meta property="og:url" content="https://hunch2027.github.io/">\n<meta property="og:image" content="https://hunch2027.github.io/og.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="Hunch: 5 quick calls a day. Say how sure you are. Beat your friends.">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="https://hunch2027.github.io/og.png">\n<link rel="apple-touch-icon" href="og-icon.png">\n'
+    f''
+    '<meta name="theme-color" content="#1d3fd8">\n<link rel="apple-touch-icon" href="og-icon.png">\n'
     f'<link rel="icon" href="{FAV}">', regex=True)
 
 # --- signup form: a second input for the PIN, and a link-style button
