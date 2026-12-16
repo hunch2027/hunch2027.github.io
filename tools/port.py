@@ -25,9 +25,8 @@ FAV = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
        "%3Ccircle cx='50' cy='44' r='5' fill='%23ffd23f'/%3E%3C/svg%3E")
 DESC = "Five quick calls a day plus a trivia bonus. Pick, say how sure you are, beat your friends (and Claude). Locks at 1 PM ET."
 sub(r'<meta name="claude:search"[^>]*>',
-    f'<meta name="description" content="{DESC}">\n'
-    f''
-    '<meta name="theme-color" content="#1d3fd8">\n<link rel="apple-touch-icon" href="og-icon.png">\n'
+    # No description / preview image on purpose: Kye wants shared links to stay plain (no preview card).
+    '<meta name="theme-color" content="#1d3fd8">\n'
     f'<link rel="icon" href="{FAV}">', regex=True)
 
 # --- signup form: a second input for the PIN, and a link-style button
