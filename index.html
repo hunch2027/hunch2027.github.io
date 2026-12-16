@@ -200,6 +200,11 @@ details.how p{margin:6px 0 0}
 .tix .q{font-weight:700;line-height:1.3}
 .tix .p{color:var(--mut);font-size:14px}
 .tix .s{font:900 18px Unbounded,sans-serif;text-align:right}
+.tix.open{box-shadow:inset 3px 0 0 var(--blue)}
+.rcpt{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.rcpt span{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--card);border:1px dashed var(--line);color:var(--mut)}
+.rcpt span.up{color:var(--win)}.rcpt span.dn{color:var(--hot)}
+.tix .live{font:800 11px/1 'DM Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);background:var(--card);padding:5px 8px;border-radius:99px;border:1.5px solid var(--blue)}
 .split{display:grid;gap:4px;margin-top:6px}
 .split div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px}
 .split i{display:block;height:10px;border-radius:5px;background:var(--blue)}
@@ -306,7 +311,7 @@ a.who{text-decoration:none}
 
 <script>
 {
-const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='6aa69c967922';
+const SB_URL='https://ooayztidswodcpahorlp.supabase.co',SB_KEY='sb_publishable_0MKT6vkJdCh00lwcG7tysQ_1jOvK3vt',TK='hunch.token',BUILD='944fb0533b9e';
 const ET='America/New_York',CLAUDE='claude',K=200,EDGE=.10;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -487,12 +492,18 @@ function splitHTML(k,q){
   if(q.type==='number')return `<div class="p">Group middle guess: ${esc(fmtVal(q,med(ps.map(p=>p.val))))}</div>`;
   return `<div class="p">Group middle range: ${esc(fmtVal(q,med(ps.map(p=>p.lo))))} to ${esc(fmtVal(q,med(ps.map(p=>p.hi))))}</div>`;
 }
+// Receipt for an open call: what this pick wins or loses once it's graded.
+function stakeOf(q,p){const o=oddsOf(q);if(!p||!o||!isPickQ(q))return null;const a=asPick(q,p);return [oddsPts(o[a.pick],a.conf,true),oddsPts(o[a.pick],a.conf,false)]}
+function receiptHTML(q,p){if(!p)return '';const st=stakeOf(q,p);
+  if(st)return `<div class="rcpt"><span class="up">If it hits ${sgn(st[0])}</span><span class="dn">If it misses ${sgn(st[1])}</span></div>`;
+  if(q.type==='number'&&isFinite(p.val))return `<div class="rcpt"><span class="up">Dead on +100</span><span>Off by ${esc(fmtVal(q,q.scale/2))}: +50</span><span>Off by ${esc(fmtVal(q,q.scale))}: 0</span></div>`;
+  return ''}
 function tixHTML(k,q,n,showField){
   const d=S.days[k],m=picksOf(S.uid,k)||{},isB=q.id==='bonus',r=isB?(m.bonus?q.answer:null):d.results?.[q.id],my=m[q.id],c=d.claude?.[q.id];
-  return `<div class="tix"><span class="n">${n}</span><div><div class="q">${esc(q.q)}</div><div class="p">You: ${esc(fmtPick(q,my))}${r!=null?' · Answer: <b>'+esc(fmtVal(q,r))+'</b>':''}</div>
+  return `<div class="tix${my&&r==null?' open':''}"><span class="n">${n}</span><div><div class="q">${esc(q.q)}</div><div class="p">You: ${esc(fmtPick(q,my))}${r!=null?' · Answer: <b>'+esc(fmtVal(q,r))+'</b>':''}</div>${r==null?receiptHTML(q,my):''}
     ${showField&&!isB?`${c?`<div class="take"><b>Claude:</b> ${esc(fmtPick(q,c))}${c.why?'. '+esc(c.why):''}</div>`:''}${splitHTML(k,q)}`:''}
     ${r!=null&&(isB?q.explain:d.notes?.[q.id])?`<div class="p">${esc(isB?q.explain:d.notes[q.id])}</div>`:''}</div>
-    <span class="s">${my?pts(score(q,my,r)):'—'}</span></div>`;
+    <span class="s">${my?(r==null?'<span class="live">Live</span>':pts(score(q,my,r))):'—'}</span></div>`;
 }
 function yesterdayHTML(k){
   const y=prevKey(k),d=S.days[y];
@@ -608,7 +619,7 @@ function renderResults(){
   setHTML($('#v-results'),`<h2 class="sec">Results</h2>`+ks.map(k=>{const d=S.days[k],w=winners(k),mine=S.uid?picksOf(S.uid,k):null;
     return `<div class="day"><h2 class="qt" style="font-size:24px">${esc(dayLabel(k,{weekday:'long',month:'short',day:'numeric'}))}</h2><p class="hint">${w.length?'Won by <b>'+esc(w.map(nameOf).join(' & '))+'</b> with '+dayScore(w[0],k):'Still grading'}${mine?' · You: '+dayScore(S.uid,k):''} · Claude: ${dayScore(CLAUDE,k)??'—'}</p>
     <table class="stack"><thead><tr><th>Call</th><th>Answer</th><th>You</th><th>Pts</th><th>Claude</th><th>Pts</th></tr></thead><tbody>
-    ${d.questions.map(q=>{const r=d.results?.[q.id],p=mine?.[q.id],c=d.claude?.[q.id];return `<tr><td>${esc(q.q)}</td><td>${esc(fmtVal(q,r))}</td><td>${esc(fmtPick(q,p))}</td><td>${p?pts(score(q,p,r)):'—'}</td><td>${esc(fmtPick(q,c))}</td><td>${c?pts(score(q,c,r)):'—'}</td></tr>`}).join('')}
+    ${d.questions.map(q=>{const r=d.results?.[q.id],p=mine?.[q.id],c=d.claude?.[q.id];return `<tr><td>${esc(q.q)}</td><td>${esc(fmtVal(q,r))}</td><td>${esc(fmtPick(q,p))}</td><td>${p?(r==null&&stakeOf(q,p)?`<small class="up">${sgn(stakeOf(q,p)[0])}</small> / <small class="dn">${sgn(stakeOf(q,p)[1])}</small>`:pts(score(q,p,r))):'—'}</td><td>${esc(fmtPick(q,c))}</td><td>${c?pts(score(q,c,r)):'—'}</td></tr>`}).join('')}
     </tbody></table></div>`}).join(''));
 }
 function renderBadges(){
