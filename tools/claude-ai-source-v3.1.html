@@ -483,8 +483,8 @@ function receiptHTML(q,p){if(!p)return '';const st=stakeOf(q,p);
   if(q.type==='number'&&isFinite(p.val))return `<div class="rcpt"><span class="up">Dead on +100</span><span>Off by ${esc(fmtVal(q,q.scale/2))}: +50</span><span>Off by ${esc(fmtVal(q,q.scale))}: 0</span></div>`;
   return ''}
 function tixHTML(k,q,n,showField){
-  const d=S.days[k],m=picksOf(S.uid,k)||{},isB=q.id==='bonus',r=isB?(m.bonus?q.answer:null):d.results?.[q.id],my=m[q.id],c=d.claude?.[q.id];
-  return `<div class="tix${my&&r==null?' open':''}"><span class="n">${n}</span><div><div class="q">${esc(q.q)}</div><div class="p">You: ${esc(fmtPick(q,my))}${r!=null?' · Answer: <b>'+esc(fmtVal(q,r))+'</b>':''}</div>${r==null?receiptHTML(q,my):''}
+  const d=S.days[k],m=picksOf(S.uid,k)||{},isB=q.id==='bonus',r=isB?(q.answer??null):d.results?.[q.id],my=m[q.id],c=d.claude?.[q.id];
+  return `<div class="tix${my&&r==null?' open':''}"><span class="n">${n}</span><div><div class="q">${isB?'<b>Bonus:</b> ':''}${esc(q.q)}</div><div class="p">You: ${esc(fmtPick(q,my))}${r!=null?' · Answer: <b>'+esc(fmtVal(q,r))+'</b>':''}${isB&&my&&!closed(k)?' · counts at 1 PM':''}</div>${r==null?receiptHTML(q,my):''}
     ${showField&&!isB?`${c?`<div class="take"><b>Claude:</b> ${esc(fmtPick(q,c))}${c.why?'. '+esc(c.why):''}</div>`:''}${splitHTML(k,q)}`:''}
     ${r!=null&&(isB?q.explain:d.notes?.[q.id])?`<div class="p">${esc(isB?q.explain:d.notes[q.id])}</div>`:''}</div>
     <span class="s">${my?(r==null?'<span class="live">Live</span>':pts(score(q,my,r))):'—'}</span></div>`;
@@ -494,21 +494,20 @@ function yesterdayHTML(k){
   if(!d)return `<div class="card"><h2 class="qt">Yesterday</h2><p class="hint">Nothing yet. This is day one, so tomorrow you'll see how today went right here.</p></div>`;
   const w=winners(y);
   return `<div class="card"><h2 class="qt">Yesterday</h2><p class="hint">${w.length?`<b>${esc(w.map(nameOf).join(' & '))}</b> won with ${dayScore(w[0],y)}.`:'Still grading a few.'} You scored ${dayScore(S.uid,y)??'nothing (you sat it out)'}. Claude scored ${dayScore(CLAUDE,y)??'—'}.</p>
-  <div class="list">${d.questions.map((q,i)=>tixHTML(y,q,i+1,true)).join('')}</div></div>`;
+  <div class="list">${d.questions.map((q,i)=>tixHTML(y,q,i+1,true)).join('')}${d.bonus&&d.bonus.q&&d.bonus.answer!=null?tixHTML(y,bq(d),'★',false):''}</div></div>`;
 }
 function doneView(k){
-  const d=S.days[k],m=picksOf(S.uid,k)||{},bonus=bq(d),bs=bonus&&m.bonus?score(bonus,m.bonus,bonus.answer):null;
+  const d=S.days[k],m=picksOf(S.uid,k)||{},bonus=bq(d);
   return `<div class="stage"><div class="big">Hunch is in.</div><p class="lede">${closed(k)?'Calls are locked. Here is how everyone played.':`Your calls are locked. Everyone's picks and Claude's show up at ${etTime(new Date(cutoffOf(d)).toISOString())}.`}</p>
   <div class="deck"><div class="card">
-    ${bonus&&m.bonus?`<div class="stake"><div><small>Bonus answer</small><b>${esc(fmtVal(bonus,bonus.answer))}</b></div><div><small>You guessed</small><b>${esc(fmtPick(bonus,m.bonus))}</b></div><div><small>You scored${closed(k)?'':' · counts at 1 PM'}</small><b class="${bs>=0?'up':'dn'}">${sgn(bs)}</b></div></div><p class="hint">${esc(bonus.explain||'')}</p>`:''}
     ${closed(k)?'':riskHTML(k)}
-    <div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,closed(k))).join('')}</div>
+    <div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,closed(k))).join('')}${bonus&&m.bonus?tixHTML(k,bonus,'★',false):''}</div>
     <div class="stake">${shareBtn()}<button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>
   </div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
 }
 function missedView(k){const d=S.days[k];
   return `<div class="stage"><div class="big">${esc(dayLabel(k))}</div><p class="lede">${played(S.uid,k)?'Calls are locked.':"You missed today's cutoff. Here's how everyone else played."} New calls drop at midnight.</p>
-  <div class="deck"><div class="card"><div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,true)).join('')}</div>${played(S.uid,k)?`<div class="stake">${shareBtn()}<button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>`:''}</div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
+  <div class="deck"><div class="card"><div class="list">${d.questions.map((q,i)=>tixHTML(k,q,i+1,true)).join('')}${d.bonus&&d.bonus.q&&d.bonus.answer!=null?tixHTML(k,bq(d),'★',false):''}</div>${played(S.uid,k)?`<div class="stake">${shareBtn()}<button class="go" style="min-height:44px;font-size:15px" onclick="location.hash='#board'">Leaderboard</button></div>`:''}</div></div><div style="height:22px"></div>${yesterdayHTML(k)}</div>`;
 }
 function signupView(){return `<div class="stage"><div class="big">Pick a name.</div><p class="lede">It's how you'll show up on the board, and it sticks, so pick a good one.</p><div class="deck"><div class="card"><form class="signup" id="signup"><input id="uname" maxlength="16" autocomplete="off" placeholder="BigCallBen" aria-label="Username"><button class="go" style="flex:0 0 auto;width:auto;padding:0 24px">I'm in</button></form><p class="hint">3 to 16 letters, numbers or underscores.</p></div></div></div>`}
 function renderPlay(){
@@ -600,6 +599,7 @@ function renderResults(){
     return `<div class="day"><h2 class="qt" style="font-size:24px">${esc(dayLabel(k,{weekday:'long',month:'short',day:'numeric'}))}</h2><p class="hint">${w.length?'Won by <b>'+esc(w.map(nameOf).join(' & '))+'</b> with '+dayScore(w[0],k):'Still grading'}${mine?' · You: '+dayScore(S.uid,k):''} · Claude: ${dayScore(CLAUDE,k)??'—'}</p>
     <table class="stack"><thead><tr><th>Call</th><th>Answer</th><th>You</th><th>Pts</th><th>Claude</th><th>Pts</th></tr></thead><tbody>
     ${d.questions.map(q=>{const r=d.results?.[q.id],p=mine?.[q.id],c=d.claude?.[q.id];return `<tr><td>${esc(q.q)}</td><td>${esc(fmtVal(q,r))}</td><td>${esc(fmtPick(q,p))}</td><td>${p?(r==null&&stakeOf(q,p)?`<small class="up">${sgn(stakeOf(q,p)[0])}</small> / <small class="dn">${sgn(stakeOf(q,p)[1])}</small>`:pts(score(q,p,r))):'—'}</td><td>${esc(fmtPick(q,c))}</td><td>${c?pts(score(q,c,r)):'—'}</td></tr>`}).join('')}
+    ${d.bonus&&d.bonus.q?(()=>{const b=bq(d),p=mine?.bonus;return `<tr><td><b>Bonus:</b> ${esc(b.q)}</td><td>${esc(fmtVal(b,b.answer))}</td><td>${esc(fmtPick(b,p))}</td><td>${p?pts(score(b,p,b.answer)):'—'}</td><td>Flat 50</td><td>${pts(50)}</td></tr>`})():''}
     </tbody></table></div>`}).join(''));
 }
 function renderBadges(){
